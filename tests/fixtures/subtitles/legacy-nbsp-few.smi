@@ -1,0 +1,5 @@
+<SAMI><BODY>
+<SYNC Start=1000><P>one
+<SYNC Start=2000><P>&nbsp;
+<SYNC Start=3000><P>three
+</BODY>

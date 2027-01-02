@@ -1,5 +1,14 @@
 # Development status
 
+SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub and AQTitle join the text subtitle path: ports
+of their libavformat demuxers (with the SMIL chunk reader, queue merging and the reference libc's unstable qsort order)
+and of the sami, subviewer, realtext, jacosub and vplayer/stl/pjs/subviewer1 decoders, the jacosub muxer for stream copy,
+probe-score ordering over every text subtitle probe (a unique best score wins, ties do not), read_header failures,
+the Matroska header failure for codecs without a Matroska ID and the decode error rate exit (status 69). Conversions to
+srt/ass/webvtt/lrc/framecrc/framemd5, JACOsub copy and ffprobe match the pinned reference byte for byte over hand-made
+fixtures and 1500 generated files. Low-score probes, the JACOsub date codes, text streams into Matroska and these inputs
+into MP4/WebM are refused. See [legacy text subtitles](legacy-text-subtitles.md).
+
 MicroDVD, MPL2 and LRC join the text subtitle path: ports of microdvddec.c/microdvdenc.c, mpl2dec.c and
 lrcdec.c/lrcenc.c in libavformat and of the microdvd, mpl2 and text decoders in libavcodec demux `.sub` (frame timing
 from the {1}{1}fps line, the 23.976 default or -subfps, {DEFAULT} headers), `.txt`/`.mpl2` (deciseconds) and `.lrc`

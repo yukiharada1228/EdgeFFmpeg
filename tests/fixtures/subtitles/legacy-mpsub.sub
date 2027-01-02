@@ -1,0 +1,20 @@
+TITLE=Legacy
+AUTHOR=someone
+FORMAT=TIME
+
+1 2.5
+Hello
+world
+
+0.5 1
+Second {x}
+
+1.25 1.125
+third
+
+-1.5 2
+negative start
+
+2.123456789 1
+many digits
+

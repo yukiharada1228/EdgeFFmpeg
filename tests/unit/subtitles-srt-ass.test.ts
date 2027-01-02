@@ -296,7 +296,7 @@ describe('ffprobe', () => {
     const refused = await probe.exec(['-v', 'error', '-show_packets', '/a.wav']);
     expect(refused.exitCode).toBe(1);
     expect(refused.error?.code).toBe('unsupported-command');
-    expect(refused.stderr).toMatch(/-show_packets is implemented for Ogg and text subtitle \(SRT\/ASS\/WebVTT\/MicroDVD\/MPL2\/LRC\) inputs only/);
+    expect(refused.stderr).toMatch(/-show_packets is implemented for Ogg and text subtitle \(SRT\/ASS\/WebVTT\/MicroDVD\/MPL2\/LRC\/SAMI\/SubViewer\/VPlayer\/RealText\/JACOsub\/STL\/PJS\/MPSub\/AQTitle\) inputs only/);
   });
   it('generates stable hostile corpora', () => {
     expect(randomSrt(1)).toBe(randomSrt(1));

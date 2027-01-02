@@ -1,0 +1,18 @@
+Title line
+******** START SCRIPT ********
+[00:00:01]
+Hello|world
+[00:00:03]
+
+[00:00:04]
+Second {x} \ text
+[DELAY]
+2
+[00:00:06]
+Third
+garbage
+[00:00:02]
+out of order
+[00:00:09]
+
+******** END SCRIPT ********

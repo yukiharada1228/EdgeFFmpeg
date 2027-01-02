@@ -1,0 +1,4 @@
+<SAMI><BODY>
+<SYNC Start=1000><P>ok
+<SYNC Start=99999999999999999999><P>huge
+</BODY></SAMI>

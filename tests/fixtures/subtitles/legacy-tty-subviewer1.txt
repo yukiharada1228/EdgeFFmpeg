@@ -1,0 +1,42 @@
+Title
+******** START SCRIPT ********
+[00:00:01]
+line 1 of the script
+[00:00:03]
+line 3 of the script
+[00:00:05]
+line 5 of the script
+[00:00:07]
+line 7 of the script
+[00:00:09]
+line 9 of the script
+[00:00:11]
+line 11 of the script
+[00:00:13]
+line 13 of the script
+[00:00:15]
+line 15 of the script
+[00:00:17]
+line 17 of the script
+[00:00:19]
+line 19 of the script
+[00:00:21]
+line 21 of the script
+[00:00:23]
+line 23 of the script
+[00:00:25]
+line 25 of the script
+[00:00:27]
+line 27 of the script
+[00:00:29]
+line 29 of the script
+[00:00:31]
+line 31 of the script
+[00:00:33]
+line 33 of the script
+[00:00:35]
+line 35 of the script
+[00:00:37]
+line 37 of the script
+[00:00:39]
+line 39 of the script

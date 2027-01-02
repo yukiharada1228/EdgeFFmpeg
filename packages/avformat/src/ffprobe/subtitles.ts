@@ -5,10 +5,12 @@
 // start time or duration after avformat_find_stream_info), and, with -show_packets, the queued packets read in order
 // (libavformat/demux.c update_initial_timestamps setting the stream start time from the first packet). MicroDVD
 // (frame time base, {DEFAULT} extradata), MPL2 (1/10) and LRC (1/1000000, format tags) inputs follow
-// libavformat/microdvddec.c, mpl2dec.c and lrcdec.c. See ../../NOTICE-SUBTITLES, ../../NOTICE-WEBVTT,
-// ../../NOTICE-MICRODVD-MPL2-LRC and NOTICE-FFPROBE.
-import {openAss, openLrc, openMicrodvd, openMpl2, openSrt, openWebvtt, SubtitleDemuxError} from '@edge-ffmpeg/containers';
+// libavformat/microdvddec.c, mpl2dec.c and lrcdec.c; SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS,
+// MPSub and AQTitle inputs their libavformat demuxers (samidec.c ... aqtitledec.c). See ../../NOTICE-SUBTITLES,
+// ../../NOTICE-WEBVTT, ../../NOTICE-MICRODVD-MPL2-LRC, ../../NOTICE-LEGACY-TEXT-SUBTITLES and NOTICE-FFPROBE.
+import {openAss, openLegacyTextSubtitle, openLrc, openMicrodvd, openMpl2, openSrt, openWebvtt, RELATIVE_TS_BASE, SubtitleDemuxError, SubtitleReadHeaderError} from '@edge-ffmpeg/containers';
 import type {SubtitlePacket} from '@edge-ffmpeg/containers';
+import {ProbeInvalidData} from './io.js';
 import type {ProbeReader} from './io.js';
 import {FFprobeRefusal} from './options.js';
 import {Dict} from './dict.js';
@@ -31,6 +33,16 @@ const NAMES = {
   microdvd: {codec: 'microdvd', codecLong: 'MicroDVD subtitle', formatLong: 'MicroDVD subtitle format', den: 0},
   mpl2: {codec: 'mpl2', codecLong: 'MPL2 subtitle', formatLong: 'MPL2 subtitles', den: 10},
   lrc: {codec: 'text', codecLong: 'raw UTF-8 text', formatLong: 'LRC lyrics', den: 1000000},
+  sami: {codec: 'sami', codecLong: 'SAMI subtitle', formatLong: 'SAMI subtitle format', den: 1000},
+  subviewer: {codec: 'subviewer', codecLong: 'SubViewer subtitle', formatLong: 'SubViewer subtitle format', den: 1000},
+  subviewer1: {codec: 'subviewer1', codecLong: 'SubViewer v1 subtitle', formatLong: 'SubViewer v1 subtitle format', den: 1},
+  vplayer: {codec: 'vplayer', codecLong: 'VPlayer subtitle', formatLong: 'VPlayer subtitles', den: 100},
+  realtext: {codec: 'realtext', codecLong: 'RealText subtitle', formatLong: 'RealText subtitle format', den: 100},
+  jacosub: {codec: 'jacosub', codecLong: 'JACOsub subtitle', formatLong: 'JACOsub subtitle format', den: 100},
+  stl: {codec: 'stl', codecLong: 'Spruce subtitle format', formatLong: 'Spruce subtitle format', den: 100},
+  pjs: {codec: 'pjs', codecLong: 'PJS (Phoenix Japanimation Society) subtitle', formatLong: 'PJS (Phoenix Japanimation Society) subtitles', den: 10},
+  mpsub: {codec: 'text', codecLong: 'raw UTF-8 text', formatLong: 'MPlayer subtitles', den: 0},
+  aqtitle: {codec: 'text', codecLong: 'raw UTF-8 text', formatLong: 'AQTitle subtitles', den: 25},
 } as const;
 export type ProbedSubtitleFormat = keyof typeof NAMES;
 
@@ -39,15 +51,32 @@ export async function probeSubtitles(reader: ProbeReader, format: ProbedSubtitle
   let input;
   try {
     input = format === 'srt' ? openSrt(data) : format === 'ass' ? openAss(data) : format === 'webvtt' ? openWebvtt(data)
-      : format === 'microdvd' ? openMicrodvd(data) : format === 'mpl2' ? openMpl2(data) : openLrc(data);
+      : format === 'microdvd' ? openMicrodvd(data) : format === 'mpl2' ? openMpl2(data) : format === 'lrc' ? openLrc(data) : openLegacyTextSubtitle(format, data);
   }
-  catch (error) { if (error instanceof SubtitleDemuxError) throw new FFprobeRefusal(error.message); throw error; }
+  catch (error) {
+    // A failing read_header: "<file>: <AVERROR text>".
+    if (error instanceof SubtitleReadHeaderError) throw new ProbeInvalidData(null, format, error.reason);
+    if (error instanceof SubtitleDemuxError) throw new FFprobeRefusal(error.message);
+    throw error;
+  }
   const packets: SubtitlePacket[] = readPackets ? [...input.all] : [];
   let startTime = AV_NOPTS_VALUE;
-  if (readPackets && packets.length) {
-    // update_initial_timestamps on the first packet: first_dts needs dts >= INT_MIN relative to the initial cur_dts.
-    if (packets[0]!.pts < INT32_MIN) throw new FFprobeRefusal('Subtitle packets before INT_MIN ticks are not supported with -show_packets (Native defers the stream start time)');
-    startTime = packets[0]!.pts;
+  // update_initial_timestamps on the packets with a pts (compute_pkt_fields skips packets without pts, dts and a
+  // positive duration, like the aqtitle text before any marker), from the initial cur_dts RELATIVE_TS_BASE: first_dts
+  // needs dts >= INT_MIN relative to cur_dts and a dts outside the relative range; a packet failing that still advances
+  // cur_dts by its duration (av_add_stable) when the duration is not negative, and the next packet tries again.
+  if (readPackets) {
+    let curDts = RELATIVE_TS_BASE;
+    for (const packet of packets) {
+      if (packet.pts === AV_NOPTS_VALUE) continue;
+      const raw = packet.relative ? packet.pts + RELATIVE_TS_BASE : packet.pts;
+      if (curDts >= INT32_MIN + RELATIVE_TS_BASE && raw >= INT32_MIN + (curDts - RELATIVE_TS_BASE) && !packet.relative) { startTime = raw; break; }
+      if (!packet.relative && curDts === RELATIVE_TS_BASE) throw new FFprobeRefusal('Subtitle packets before INT_MIN ticks are not supported with -show_packets (Native defers the stream start time)');
+      if (packet.duration < 0n) continue;
+      // av_add_stable(time_base, pts, duration * time_base, 1): exact for an int duration that does not overflow.
+      if (packet.duration > 0x7fffffffn || raw > ((1n << 63n) - 1n) - packet.duration) throw new FFprobeRefusal('Subtitle packets in the relative timestamp range (or after one) with a duration that overflows the stream cur_dts are not supported with -show_packets');
+      curDts = raw + packet.duration;
+    }
   }
   const probePackets: ProbePacket[] = packets.map(packet => ({
     streamIndex: 0, pts: packet.pts, dts: packet.pts, duration: packet.duration, size: packet.data.length, pos: packet.pos, flags: 1,

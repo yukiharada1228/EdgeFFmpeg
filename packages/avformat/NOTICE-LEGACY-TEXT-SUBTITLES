@@ -1,0 +1,20 @@
+SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub and AQTitle on the text subtitle CLI pipeline
+and in ffprobe
+
+src/subtitle-output.ts extends, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2), the subtitle path
+described in NOTICE-SUBTITLES and NOTICE-MICRODVD-MPL2-LRC to these inputs and to the jacosub output: the probes (the
+unique best score of libavformat/format.c av_probe_input_format3 over the text subtitle probes), the aqtitle demuxer's
+subfps option, avformat_open_input's read_header failures as fftools/ffmpeg_demux.c ifile_open reports them, the
+jacosub muxer's default codec and codec check (libavformat/jacosubenc.c), the matroska muxer's refusal of subtitle codecs
+without a Matroska codec ID (libavformat/matroskaenc.c mkv_write_track, libavformat/matroska.c ff_mkv_codec_tags),
+fftools/ffmpeg_dec.c's decode error count and -max_error_rate exit (status 69), fftools/ffmpeg_mux.c of_streamcopy's
+dts estimate for packets without timestamps and libavformat/mux.c compute_muxer_pkt_fields (pts from dts).
+Copyright (c) 2000-2003 Fabrice Bellard and the FFmpeg developers.
+src/ffprobe/subtitles.ts reports these streams (codec descriptors of libavcodec/codec_desc.c), the SubViewer format
+tags, their packets and read_header failures (fftools/ffprobe.c), Copyright (c) 2007-2010 Stefano Sabatini and the
+FFmpeg developers. See also NOTICE-FFPROBE.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at
+runtime. Probe scores at or below AVPROBE_SCORE_RETRY (extension-only matches, mpsub's FORMAT=<fps> score) and ties,
+text (mpsub/aqtitle) streams into Matroska, these inputs into MOV-family or WebM outputs and -sub_charenc (no iconv in the
+reference build) are refused or fail like Native.

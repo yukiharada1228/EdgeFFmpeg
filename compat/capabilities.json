@@ -4105,9 +4105,13 @@
       "id": "codec.jacosub",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -4115,7 +4119,8 @@
       "reference": {
         "name": "jacosub",
         "flags": "D.S..."
-      }
+      },
+      "notes": "JACOsub subtitle codec: stream copy into the jacosub muxer (see muxer.jacosub) and framecrc/framemd5, decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94219); no encoder exists (like Native). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.jpeg2000",
@@ -6464,9 +6469,13 @@
       "id": "codec.pjs",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6474,7 +6483,8 @@
       "reference": {
         "name": "pjs",
         "flags": "D.S..."
-      }
+      },
+      "notes": "PJS subtitle codec: stream copy into framecrc/framemd5, decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94229); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.png",
@@ -7148,9 +7158,13 @@
       "id": "codec.realtext",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7158,7 +7172,8 @@
       "reference": {
         "name": "realtext",
         "flags": "D.S..."
-      }
+      },
+      "notes": "RealText subtitle codec: stream copy into framecrc/framemd5 (with the window extradata), decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94221); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.rka",
@@ -7372,9 +7387,13 @@
       "id": "codec.sami",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7382,7 +7401,8 @@
       "reference": {
         "name": "sami",
         "flags": "D.S..."
-      }
+      },
+      "notes": "SAMI subtitle codec: sami demuxer stream copy into framecrc/framemd5 (with the head extradata), decoding through the sami decoder (see decoder.sami) into srt/ass/webvtt/lrc/framecrc/framemd5; copy into srt/ass/webvtt/lrc/jacosub fails like Native, copy into Matroska fails like Native (Subtitle codec sami (94220) is not supported, exit 178); no encoder exists (like Native). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.sanm",
@@ -7884,9 +7904,13 @@
       "id": "codec.stl",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7894,7 +7918,8 @@
       "reference": {
         "name": "stl",
         "flags": "D.S..."
-      }
+      },
+      "notes": "Spruce STL subtitle codec: stream copy into framecrc/framemd5, decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94222); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.subrip",
@@ -7920,9 +7945,13 @@
       "id": "codec.subviewer",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7930,15 +7959,20 @@
       "reference": {
         "name": "subviewer",
         "flags": "D.S..."
-      }
+      },
+      "notes": "SubViewer subtitle codec: stream copy into framecrc/framemd5 (with the header extradata), decoding through the subviewer decoder into srt/ass/webvtt/lrc/framecrc/framemd5 (the metadata into lrc outputs), Matroska copy failing like Native (94224); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.subviewer1",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -7946,7 +7980,8 @@
       "reference": {
         "name": "subviewer1",
         "flags": "D.S..."
-      }
+      },
+      "notes": "SubViewer v1 subtitle codec: stream copy into framecrc/framemd5, decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94223); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.sunrast",
@@ -8865,9 +8900,13 @@
       "id": "codec.vplayer",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8875,7 +8914,8 @@
       "reference": {
         "name": "vplayer",
         "flags": "D.S..."
-      }
+      },
+      "notes": "VPlayer subtitle codec: stream copy into framecrc/framemd5, decoding into srt/ass/webvtt/lrc/framecrc/framemd5, Matroska copy failing like Native (94228); no encoder exists. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "codec.vqc",
@@ -13149,9 +13189,13 @@
       "id": "decoder.jacosub",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13159,7 +13203,8 @@
       "reference": {
         "name": "jacosub",
         "flags": "S....."
-      }
+      },
+      "notes": "jacosub decoder (libavcodec/jacosubdec.c): the timing fields skipped, leading directives (VB/VM/VT, JC/JL/JR as {\\anN}), continuations, the ass_codes_map codes (~, \\~, \\n, \\N, \\I/\\i, \\B/\\b, \\U/\\u, \\C and \\F skipping one character), the 512-byte buffer. The \\D and \\T codes (the current local date/time) are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.jpeg2000",
@@ -15334,9 +15379,13 @@
       "id": "decoder.pjs",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15344,7 +15393,8 @@
       "reference": {
         "name": "pjs",
         "flags": "S....."
-      }
+      },
+      "notes": "pjs decoder (libavcodec/textdec.c with the '|' line break): ff_ass_bprint_text_event with keep_ass_markup, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.ppm",
@@ -15792,9 +15842,13 @@
       "id": "decoder.realtext",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15802,7 +15856,8 @@
       "reference": {
         "name": "realtext",
         "flags": "S....."
-      }
+      },
+      "notes": "realtext decoder (libavcodec/realtextdec.c): tags dropped (<br>/<br/> as \\N, an unterminated tag ending the text), blank runs collapsed, the 4096-byte buffer, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.rka",
@@ -16000,9 +16055,13 @@
       "id": "decoder.sami",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16010,7 +16069,8 @@
       "reference": {
         "name": "sami",
         "flags": "S....."
-      }
+      },
+      "notes": "sami decoder (libavcodec/samidec.c with htmlsubtitles.c): <P> paragraphs (not <PRE>) joined with \\N, <BR>, blank collapsing, the ID=Source speaker kept across packets as {\\i1}speaker{\\i0}\\N, ff_htmlmarkup_to_ass, the 2048-byte AVBPrint buffers, &nbsp; paragraphs failing the packet with AVERROR(EPERM) and ASS conversions reaching the 2048-byte buffer before the trailing \\N strip failing it with AVERROR(ENOMEM) (both logged, counted for the -max_error_rate exit 69). Random colours are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.sanm",
@@ -16388,9 +16448,13 @@
       "id": "decoder.stl",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16398,7 +16462,8 @@
       "reference": {
         "name": "stl",
         "flags": "S....."
-      }
+      },
+      "notes": "stl decoder (libavcodec/textdec.c with the '|' line break): ff_ass_bprint_text_event with keep_ass_markup, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.subrip",
@@ -16424,9 +16489,13 @@
       "id": "decoder.subviewer",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16434,15 +16503,20 @@
       "reference": {
         "name": "subviewer",
         "flags": "S....."
-      }
+      },
+      "notes": "subviewer decoder (libavcodec/subviewerdec.c): [br] and inner line feeds as \\N, CR and final line feeds dropped, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.subviewer1",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16450,7 +16524,8 @@
       "reference": {
         "name": "subviewer1",
         "flags": "S....."
-      }
+      },
+      "notes": "subviewer1 decoder (libavcodec/textdec.c with the '|' line break): ff_ass_bprint_text_event with keep_ass_markup, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.sunrast",
@@ -17208,9 +17283,13 @@
       "id": "decoder.vplayer",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17218,7 +17297,8 @@
       "reference": {
         "name": "vplayer",
         "flags": "S....."
-      }
+      },
+      "notes": "vplayer decoder (libavcodec/textdec.c with the '|' line break): ff_ass_bprint_text_event with keep_ass_markup, the default ASS header. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "decoder.vqavideo",
@@ -18485,9 +18565,13 @@
       "id": "demuxer.aqtitle",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -18496,7 +18580,8 @@
         "name": "aqtitle",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "aqtitle demuxer (libavformat/aqtitledec.c): aqt_probe (\"-->> <frame>\", 50), the subfps option (rational in [0, INT_MAX], default 25; range errors like Native), -->> markers, joined text lines, the next marker's duration, an untimed event before the first marker (copied with the dts estimate, dropped by decoding like Native), codec text, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). -subfps 0 (no time base), an untimed event that gets a duration and text streams into Matroska are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. A pts above INT64_MAX - 2^49 is moved down by RELATIVE_TS_BASE on read (libavformat's is_relative), with ffprobe's start time following update_initial_timestamps. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.argo_asf",
@@ -20836,9 +20921,13 @@
       "id": "demuxer.jacosub",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20847,7 +20936,8 @@
         "name": "jacosub",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "jacosub demuxer (libavformat/jacosubdec.c): jacosub_probe (the first non-directive line timed, 51), 511-byte lines, timed lines and backslash continuations queued whole, #SHIFT (get_shift with upstream's fall-through) and #TIMERES directives in the extradata (a header beyond 4095 bytes is AVERROR(ENOMEM), exit 244), the second timing pass with unsigned 32-bit stamps, time base 1/100, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. A plain ASCII .txt input over 400 bytes, which Native's tty_probe (score 99) reads as ANSI art, is refused (declare -f to read it as subtitles). See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.jpeg_pipe",
@@ -21734,9 +21824,13 @@
       "id": "demuxer.mpsub",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21745,7 +21839,8 @@
         "name": "mpsub",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "mpsub demuxer (libavformat/mpsubdec.c): mpsub_probe (FORMAT=TIME 50; other FORMAT= 16, which Native accepts only after the whole probe and is refused unless declared), FORMAT=<fps> frame timing, relative start/duration lines through av_sscanf's %lld (musl intscan), upstream's fraction and sign handling, ff_subtitles_read_chunk payloads, the int common factor of the time base (av_gcd), overflows as AVERROR_INVALIDDATA, codec text (decoded by the text decoder with keep_ass_markup; copied into srt/lrc like Native), on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Text streams into Matroska are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. A pts above INT64_MAX - 2^49 is moved down by RELATIVE_TS_BASE on read (libavformat's is_relative), with ffprobe's start time following update_initial_timestamps. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.msf",
@@ -22403,9 +22498,13 @@
       "id": "demuxer.pjs",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -22414,7 +22513,8 @@
         "name": "pjs",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "pjs demuxer (libavformat/pjsdec.c): pjs_probe (start,end,c with the closing quote before the line break, score 100), time base 1/10, 64-bit start/end, the text between the first quotes, reversed or oversized durations skipped, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. A pts above INT64_MAX - 2^49 is moved down by RELATIVE_TS_BASE on read (libavformat's is_relative), with ffprobe's start time following update_initial_timestamps. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.pmp",
@@ -22759,9 +22859,13 @@
       "id": "demuxer.realtext",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -22770,7 +22874,8 @@
         "name": "realtext",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "realtext demuxer (libavformat/realtextdec.c): realtext_probe (\"<window\" in any case, 50), SMIL chunks, the <window> tag as extradata with its NUL and its duration attribute as the default duration (60 s), <time> tags starting events (begin/end in the six read_ts forms), other chunks merged (an untimed first event), a second <window> as AVERROR_INVALIDDATA, time base 1/100, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.redspark",
@@ -23138,9 +23243,13 @@
       "id": "demuxer.sami",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23149,7 +23258,8 @@
         "name": "sami",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "sami demuxer (libavformat/samidec.c over subtitles.c): sami_probe (\"<SAMI>\" after a BOM, score 100), SMIL chunks through FFTextReader (ff_smil_extract_next_text_chunk), the chunks before the first <SYNC as extradata, each <SYNC an event with its Start attribute (ff_smil_get_attr_ptr, strtol; AVERROR_PATCHWELCOME beyond INT64_MAX/2, exit 176), later chunks merged, </BODY ending the read, time base 1/1000, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). UTF-16 input and the extension-only probe score are refused. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.sap",
@@ -23577,9 +23687,13 @@
       "id": "demuxer.stl",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23588,15 +23702,20 @@
         "name": "stl",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "stl demuxer (libavformat/stldec.c): stl_probe (after $, // and blank lines, score 100), time base 1/100, two-digit hh:mm:ss:ff , hh:mm:ss:ff , text lines, int durations, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.subviewer",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23605,15 +23724,20 @@
         "name": "subviewer",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "subviewer demuxer (libavformat/subviewerdec.c): subviewer_probe (a timing line, 50; [INFORMATION], 33), an optional BOM, 2047-byte lines, the [INFORMATION] header as extradata and its [KEY]value lines as format metadata, style lines skipped, h:m:s.f timing with 1-3 digit fractions (%u into ints, an int duration), joined text lines, text before any timing as AVERROR_INVALIDDATA (exit 183), pos 0 for every event (as upstream), time base 1/1000, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.subviewer1",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23622,7 +23746,8 @@
         "name": "subviewer1",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "subviewer1 demuxer (libavformat/subviewer1dec.c): the START SCRIPT probe (50), time base 1 s, [DELAY] lines, [h:m:s] stamps each followed by a text line (the ff_get_line bytes with the line break replaced by a NUL), empty text lines ending the previous event, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. A plain ASCII .txt input over 400 bytes, which Native's tty_probe (score 99) reads as ANSI art, is refused (declare -f to read it as subtitles). See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.sunrast_pipe",
@@ -24328,9 +24453,13 @@
       "id": "demuxer.vplayer",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24339,7 +24468,8 @@
         "name": "vplayer",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "vplayer demuxer (libavformat/vplayerdec.c): vplayer_probe (h:mm:ss[.cc] followed by ':', ' ' or '=', score 100, which also claims some JACOsub and unsigned WebVTT-like files as in Native), time base 1/100, %d fields, duration -1 repaired by the queue, on the shared queue (merged insertion, the reference libc qsort order for equal pts/pos, duration repair, duplicate drop, input -ss seek). Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "demuxer.vqf",
@@ -38734,9 +38864,13 @@
       "id": "muxer.jacosub",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/subtitles-legacy-text.test.ts",
+        "tests/unit/subtitles-legacy-qsort.test.ts",
+        "tests/differential/subtitles-legacy-text.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38745,7 +38879,8 @@
         "name": "jacosub",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "jacosub muxer (libavformat/jacosubenc.c): the extradata then the raw packets, .jss/.js/-f jacosub; jacosub stream copy only, as no encoder exists: no stream without -c:s (exit 234), -map 0 failing the default encoder and -c:s jacosub an unknown encoder (exit 8), other codecs failing the FF_OFMT_FLAG_ONLY_DEFAULT_CODECS check (exit 234), by message and status. Byte-identical to pinned Native on the API and the Node CLI launcher for 15 hand-made fixtures in up to 23 shapes (plus failure and refusal fixtures), about 70 option spellings and 150 generated hostile files per legacy format in 8 shapes, declared and probed (about 9670 ffmpeg commands), with Native's failures reproduced by message and status; ffprobe -show_streams/-show_format/-show_packets about 6360 commands byte-identical. See docs/contributing/legacy-text-subtitles.md."
     },
     {
       "id": "muxer.kvag",

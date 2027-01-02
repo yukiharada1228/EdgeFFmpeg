@@ -1,0 +1,31 @@
+[INFORMATION]
+[TITLE]Legacy title
+[AUTHOR]Someone]extra
+[SOURCE]
+[PRG]
+[FILEPATH]
+[DELAY]0
+[CD TRACK]0
+[COMMENT]note
+[Title]Replaced
+[END INFORMATION]
+[SUBTITLE]
+[COLF]&HFFFFFF,[STYLE]bd,[SIZE]18,[FONT]Arial
+00:00:01.00,00:00:02.50
+Hello[br]world
+
+00:00:03.5,00:00:04.123
+line one
+line two
+
+00:00:06.00,00:00:05.00
+reversed {curly} and \back
+
+00:00:04.50,00:00:05.50
+[not a header] out of order
+
+00:00:07.1234,00:00:08.00
+after a bad timing line
+
+00:00:09.00,00:00:10.00
+[br]leading break[br]

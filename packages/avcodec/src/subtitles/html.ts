@@ -81,9 +81,23 @@ const hexUpper = (value: number) => (value >>> 0).toString(16).toUpperCase();
 
 /** ff_htmlmarkup_to_ass: appends the ASS conversion of `input` to `dst` and returns the new text (warnings collected). */
 export function htmlMarkupToAss(input: string, dst: string, warnings: string[] = []): string {
+  return htmlMarkupToAssInto(input, dst, Infinity, warnings)!;
+}
+
+/**
+ * ff_htmlmarkup_to_ass into an AVBPrint whose size_max is `sizeMax`: null when the buffer ends incomplete (its virtual
+ * length reaching sizeMax, checked before the trailing \N strip), which Native returns as AVERROR(ENOMEM). Once the
+ * buffer is incomplete rstrip_spaces_buf no longer trims, so the virtual length only grows.
+ */
+export function htmlMarkupToAssBounded(input: string, sizeMax: number, warnings: string[] = []): string | null {
+  return htmlMarkupToAssInto(input, '', sizeMax, warnings);
+}
+
+function htmlMarkupToAssInto(input: string, dst: string, sizeMax: number, warnings: string[]): string | null {
   const text = cString(input);
   let out = dst;
-  const rstrip = () => { while (out.length > 0 && out.endsWith(' ')) out = out.slice(0, -1); };
+  // rstrip_spaces_buf: only while av_bprint_is_complete.
+  const rstrip = () => { if (out.length < sizeMax) while (out.length > 0 && out.endsWith(' ')) out = out.slice(0, -1); };
   let sptr = 0, lineStart = true, an = 0, end = false, closingBraceMissing = false;
   const stack: FontTag[] = [{face: '', size: 0, color: 0}];
   for (let i = 0; i < 15; i++) stack.push({face: '', size: 0, color: 0});
@@ -200,6 +214,7 @@ export function htmlMarkupToAss(input: string, dst: string, warnings: string[] =
     const now = text[at];
     if (now !== ' ' && now !== '\r' && now !== '\n') lineStart = false;
   }
+  if (out.length >= sizeMax) return null;
   while (out.length >= 2 && out.endsWith('\\N')) out = out.slice(0, -2);
   rstrip();
   return out;

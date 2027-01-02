@@ -24,7 +24,7 @@ function strcspn(s: string, reject: string): number {
 }
 
 /** ff_subtitles_next_line over the (NUL-padded) probe buffer from `at`: the offset of the next line. */
-function nextLine(buf: string, at: number): number {
+export function nextLine(buf: string, at: number): number {
   let n = at;
   while (n < buf.length && buf[n] !== '\0' && buf[n] !== '\r' && buf[n] !== '\n') n++;
   while (buf[n] === '\r') n++;
@@ -37,7 +37,7 @@ function nextLine(buf: string, at: number): number {
  * past maxlen - 1 are read and dropped), a NUL or the end of the file ends the line unstored, and a CR not followed by
  * a line feed (before the end) is pushed back after the look-ahead. Returns the stored bytes.
  */
-function getLine(src: ByteSource, maxlen: number): string {
+export function getLine(src: ByteSource, maxlen: number): string {
   let line = '', c: number;
   do {
     c = src.r8();

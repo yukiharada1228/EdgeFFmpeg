@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Writes the hand-made SRT/ASS/WebVTT/MicroDVD/MPL2/LRC fixtures of tests/fixtures/subtitles (see README.md). Byte-exact: every file is spelled out
+# Writes the hand-made SRT/ASS/WebVTT/MicroDVD/MPL2/LRC and legacy (SAMI/SubViewer/VPlayer/RealText/JACOsub/STL/PJS/MPSub/AQTitle) fixtures of tests/fixtures/subtitles (see README.md). Byte-exact: every file is spelled out
 # here, including CRLF line breaks, BOMs, missing final newlines and Latin-1 bytes. Run from the repository root.
 import os
 
@@ -301,6 +301,185 @@ files['offset.lrc'] = (
     '[00:01.00]one\n'
     '[00:02.00]two\n'
 )
+# Legacy text subtitle formats (SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub, AQTitle) for
+# tests/differential/subtitles-legacy-text.test.ts and tests/unit/subtitles-legacy-text.test.ts.
+# SAMI: a head (extradata), <SYNC> events out of order with several <P> paragraphs, tags through ff_htmlmarkup_to_ass,
+# <BR>, a <PRE> decoy, a paragraph without '>', an &nbsp; event (a decode error), a duplicate and a missing Start.
+files['legacy.smi'] = (
+    '<SAMI>\n<HEAD>\n<TITLE>Legacy</TITLE>\n<STYLE TYPE="text/css"><!--\nP { font-family: Arial; }\n.ENCC { Name: English; lang: en-US; }\n--></STYLE>\n</HEAD>\n<BODY>\n'
+    '<SYNC Start=1000><P Class=ENCC>Hello <i>italic</i> and <b>bold</b><br>second   line\n'
+    '<SYNC Start=2500><P Class=ENCC>&nbsp;\n'
+    '<SYNC Start=3000><P Class=ENCC>one<P Class=ENCC>two <font color="#00ff00" size=20>green</font>\n'
+    '<sync start="6000"><p class="ENCC">lower case <PRE>pre</PRE> tags\n'
+    '<SYNC Start=4500><P Class=ENCC>out of order {\\an8} and \\ back\n'
+    '<SYNC Start=4500><P Class=ENCC>out of order {\\an8} and \\ back\n'
+    '<SYNC><P>no start attribute\n'
+    '<SYNC Start=7000><P Class=ENCC>caf\u00e9 \u65e5\u672c <u>under</u> <unknown>tag</unknown>\n'
+    '<SYNC Start=8000><P Class=ENCC\n'
+    '</BODY>\n</SAMI>\n'
+)
+# SAMI speakers: a Source paragraph (kept for later events), ID="Source", CRLF, a BOM, no head, an end tag in lower case.
+files['legacy-source.smi'] = (
+    '\ufeff<SAMI>\r\n<BODY>\r\n'
+    '<SYNC Start=500><P Class=ENCC ID=Source>Narrator<P Class=ENCC>first line\r\n'
+    '<SYNC Start=1500><P Class=ENCC>speaker kept\r\n'
+    '<SYNC Start=2500><P ID="Source">Other <i>voice</i><P>new speaker<br/>two lines\r\n'
+    '<SYNC Start=3500>\r\n<P Class=ENCC>   leading blanks   \r\n'
+    '</body>\r\n<SYNC Start=9000><P>after the body\r\n'
+)
+# SubViewer 2: an [INFORMATION] header into the format metadata, style lines, 1-, 2- and 3-digit fractions, [br], joined
+# lines, a reversed and an out-of-order event, a line starting with '[' after the header, a four-digit fraction (text).
+files['legacy.sub'] = (
+    '[INFORMATION]\n[TITLE]Legacy title\n[AUTHOR]Someone]extra\n[SOURCE]\n[PRG]\n[FILEPATH]\n[DELAY]0\n[CD TRACK]0\n[COMMENT]note\n[Title]Replaced\n[END INFORMATION]\n[SUBTITLE]\n'
+    '[COLF]&HFFFFFF,[STYLE]bd,[SIZE]18,[FONT]Arial\n'
+    '00:00:01.00,00:00:02.50\nHello[br]world\n\n'
+    '00:00:03.5,00:00:04.123\nline one\nline two\n\n'
+    '00:00:06.00,00:00:05.00\nreversed {curly} and \\back\n\n'
+    '00:00:04.50,00:00:05.50\n[not a header] out of order\n\n'
+    '00:00:07.1234,00:00:08.00\nafter a bad timing line\n\n'
+    '00:00:09.00,00:00:10.00\n[br]leading break[br]\n'
+)
+# SubViewer 2 without a header: a BOM, CRLF, a duplicate event, no final newline.
+files['legacy-plain.sub'] = (
+    '\ufeff00:00:00.50,00:00:01.50\r\nfirst\r\n\r\n'
+    '00:00:02.00,00:00:03.00\r\nsecond\r\n\r\n'
+    '00:00:02.00,00:00:03.00\r\nsecond\r\n\r\n'
+    '00:00:04.00,00:00:05.00\r\nlast'
+)
+# SubViewer 2 with nine events at the same time (every subviewer event has pos 0): the libc qsort order decides.
+files['legacy-ties.sub'] = (
+    ''.join(f'00:00:0{i % 3}.00,00:00:09.00\ntie {i}\n\n' for i in range(12))
+)
+# SubViewer 1: [DELAY] (applied to later stamps), blank text lines ending the previous event, garbage, END SCRIPT.
+files['legacy-v1.sub'] = (
+    'Title line\n******** START SCRIPT ********\n'
+    '[00:00:01]\nHello|world\n'
+    '[00:00:03]\n\n'
+    '[00:00:04]\nSecond {x} \\ text\n'
+    '[DELAY]\n2\n'
+    '[00:00:06]\nThird\n'
+    'garbage\n'
+    '[00:00:02]\nout of order\n'
+    '[00:00:09]\n\n'
+    '******** END SCRIPT ********\n'
+)
+# VPlayer: ':', ' ' and '=' separators, centiseconds, a bad separator, an out-of-order line, '|' breaks, CRLF.
+files['legacy-vplayer.txt'] = (
+    '0:00:01.50:Hello|world\r\n'
+    '0:00:03:second line\r\n'
+    '00:00:05.00=third {x} and \\ back\r\n'
+    '0:00:04 out of order\r\n'
+    '0:00:07,bad separator\r\n'
+    'not timed\r\n'
+    '0:00:08.99:last|\r\n'
+)
+# VPlayer with an invalid UTF-8 line (a decode error among three events).
+files['legacy-latin1.vplayer.txt'] = b'0:00:01.00:ok\n0:00:02.00:caf\xe9\n0:00:03.00:fine\n'
+# RealText: the <window> header (duration 15), text before the first <time> (an untimed event), begin/end in several
+# forms, <br/>, <clear/>, collapsed blanks, an unterminated tag, </window>.
+files['legacy.rt'] = (
+    '<window type="generic" duration="15" bgcolor="black">\n'
+    '<time begin="1.5"/>Hello <b>bold</b><br/>next\n'
+    '<time begin="00:00:04.20" end="6"/><clear/>Second   spaced\n'
+    '<Time Begin=8>Third<BR>line\n'
+    '<time begin="0:10" end="0:12.5"/>minutes\n'
+    '<time begin="20" end="19"/>reversed end\n'
+    '<time/>no begin <unterminated\n'
+    '</window>\n'
+)
+# JACOsub: #TIMERES and #SHIFT directives (in the extradata), a comment, directives (alignment, unknown), the codes,
+# a continuation line, @frame stamps, leading blanks and an out-of-order line.
+files['legacy.jss'] = (
+    '# JACOsub script\n#TIMERES 100\n#S 1.5\n#FONT ignored\n'
+    '0:00:01.00 0:00:02.50 D Hello \\Iitalic\\i \\Bbold\\b \\Uunder\\u world\n'
+    '0:00:03.00 0:00:04.00 VT JL top left~text \\~tilde \\\n'
+    '  continued line\n'
+    '@500 @700 plain words\n'
+    '@300 @400 JR right \\Nreset \\nnewline \\Cxcolor \\Fyfont\n'
+    '  0:00:09.00 0:00:10.00 [x] bracket directive\n'
+    '0:00:06.00 0:00:07.00 vm jc lower case directives\n'
+)
+# JACOsub with the default 30 frames per second, a TIMERES of 0 (back to 30, not in the extradata), a second SHIFT
+# (ignored for timing, kept in the extradata), CRLF.
+files['legacy-frames.jss'] = (
+    '#TIMERES 0\r\n#SHIFT -0:01\r\n#S 5\r\n'
+    '0:00:02.15 0:00:03.00 first\r\n'
+    '@90 @120 frames\r\n'
+    '0:00:01.29 0:00:02.00 RLB early\r\n'
+)
+# Spruce STL: $ settings and // comments before the events, '|' breaks, tight and loose separators, a reversed event.
+files['legacy.stl'] = (
+    '$FontName = Arial\n$FontSize = 30\n// comment\n\n'
+    '00:00:01:00 , 00:00:02:50 , Hello|world\n'
+    '00:00:03:10,00:00:04:00,Second {x}\n'
+    '$ColorIndex1 = 0\n'
+    '00:00:06:00 , 00:00:05:00 , reversed\n'
+    '00:00:04:50  ,  00:00:05:50  ,  out of order\\\n'
+)
+# PJS: deciseconds, '|' breaks, a missing closing quote, no quotes, a reversed event (skipped), CRLF.
+files['legacy.pjs'] = (
+    '10,25,"Hello|world"\r\n'
+    '30,45,"Second" and "more"\r\n'
+    '50,48,"reversed"\r\n'
+    '60, 70, "spaced"\r\n'
+    '80,95,no quotes\r\n'
+    '100,110,"unterminated\r\n'
+)
+# MPSub in time units: relative starts, fractions with many digits, "0.5" read as -0.5 (parse_line), a negative start,
+# several text lines per event, the common factor of the time base.
+files['legacy-mpsub.sub'] = (
+    'TITLE=Legacy\nAUTHOR=someone\nFORMAT=TIME\n\n'
+    '1 2.5\nHello\nworld\n\n'
+    '0.5 1\nSecond {x}\n\n'
+    '1.25 1.125\nthird\n\n'
+    '-1.5 2\nnegative start\n\n'
+    '2.123456789 1\nmany digits\n\n'
+)
+# MPSub in frames (FORMAT=25).
+files['legacy-mpsub-frames.sub'] = (
+    'FORMAT=25\n\n'
+    '25 50\nframe one\n\n'
+    '10 25\nframe two\nsecond line\n\n'
+    '0 5\nzero gap\n'
+)
+# AQTitle: markers, multi-line events, an empty event ending the previous one, an out-of-order marker, CRLF.
+files['legacy.aqt'] = (
+    '-->> 25\r\nHello\r\nworld\r\n'
+    '-->> 50\r\n\r\n'
+    '-->> 75\r\nSecond {x}\r\n'
+    '-->> 60\r\nout of order\r\n'
+    '-->> 100\r\nlast|line\r\n'
+)
+# Failure fixtures: SubViewer text before any timing (AVERROR_INVALIDDATA), RealText with a second <window>
+# (AVERROR_INVALIDDATA), a SAMI Start beyond INT64_MAX / 2 (AVERROR_PATCHWELCOME), an MPSub timestamp overflow
+# (AVERROR_INVALIDDATA), a JACOsub header beyond 4095 bytes (AVERROR(ENOMEM)).
+files['legacy-invalid.sub'] = '[INFORMATION]\n[TITLE]x\n[END INFORMATION]\ntext before any timing\n00:00:01.00,00:00:02.00\nx\n'
+files['legacy-twowindows.rt'] = '<window duration="5">\n<time begin="1"/>one\n<window duration="9">\n<time begin="2"/>two\n'
+files['legacy-huge.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>ok\n<SYNC Start=99999999999999999999><P>huge\n</BODY></SAMI>\n'
+files['legacy-mpsub-overflow.sub'] = 'FORMAT=TIME\n\n922337203685 1\ntext\n\n'
+files['legacy-longheader.jss'] = ''.join(f'#S 1.5 directive line {i:04d} padding padding padding\n' for i in range(100)) + '0:00:01.00 0:00:02.00 text\n'
+# Decode errors: three &nbsp; events out of four exceed -max_error_rate (status 69 after a complete output), one of three
+# does not.
+files['legacy-nbsp.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>&nbsp;\n<SYNC Start=2000><P>real\n<SYNC Start=3000><P>&nbsp;\n<SYNC Start=4000><P>&nbsp;\n</BODY>\n'
+files['legacy-nbsp-few.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>one\n<SYNC Start=2000><P>&nbsp;\n<SYNC Start=3000><P>three\n</BODY>\n'
+# Refused: the JACOsub date code and a SAMI random colour (no deterministic Native result).
+files['legacy-date.jss'] = '0:00:01.00 0:00:02.00 today is \\D\n'
+files['legacy-random.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P><font color="random">x</font>\n</BODY>\n'
+# Plain ASCII .txt files over 400 bytes: tty_probe (the ANSI art demuxer, gated on the extension) scores 99 and beats
+# jacosub's 51 and subviewer1's 50, so Native reads them as tty video (refused here); the short one stays JACOsub.
+files['legacy-tty-jacosub.txt'] = ''.join(f'@{i * 10} @{i * 10 + 5} line number {i} here\n' for i in range(30))
+files['legacy-tty-subviewer1.txt'] = 'Title\n******** START SCRIPT ********\n' + ''.join(f'[00:00:{i:02d}]\nline {i} of the script\n' for i in range(1, 40, 2))
+files['legacy-short-jacosub.txt'] = ''.join(f'@{i * 10} @{i * 10 + 5} short line {i}\n' for i in range(5))
+# SAMI texts whose ASS conversion reaches the 2048-byte AVBPrint before ff_htmlmarkup_to_ass's trailing \N strip: the
+# first falls below it after the strip, the second does not; Native fails both packets with AVERROR(ENOMEM).
+files['legacy-overflow-strip.smi'] = '<SAMI><BODY><SYNC Start=1000><P>' + 'a' * 1400 + '<i>x</i>' * 40 + '<br>' * 140 + '<SYNC Start=3000><P>next</BODY></SAMI>'
+files['legacy-overflow-words.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>' + '<i>word</i> ' * 300 + '\n<SYNC Start=3000><P>next\n<SYNC Start=5000><P>last\n</BODY></SAMI>\n'
+# The bound itself: 2047 converted bytes (decoded) and 2048 (AVERROR(ENOMEM)).
+files['legacy-overflow-edge.smi'] = '<SAMI><BODY>\n<SYNC Start=1000><P>' + 'a' * 2036 + '<i>x</i>\n<SYNC Start=3000><P>' + 'b' * 2037 + '<i>x</i>\n<SYNC Start=5000><P>end\n</BODY></SAMI>\n'
+# Timestamps in libavformat's relative range (above INT64_MAX - 2^49), moved down by RELATIVE_TS_BASE on read.
+files['legacy-relative.pjs'] = '1000,2000,"first"\n9223372036854775807,9223372036854775807,"max"\n'
+files['legacy-relative-mpsub.sub'] = 'FORMAT=TIME\n\n1 1\nfirst\n\n922337203680 1.0000001\nmax\n\n'
+files['legacy-relative.aqt'] = '-->> 9223372036854775000\nbig\n-->> 9223372036854775807\n'
 for name, content in files.items():
     data = content if isinstance(content, bytes) else content.encode('utf-8')
     with open(os.path.join(HERE, name), 'wb') as f:

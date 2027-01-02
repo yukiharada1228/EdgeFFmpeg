@@ -1,0 +1,26 @@
+SAMI, SubViewer, SubViewer v1, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub and AQTitle subtitle demuxers and the
+jacosub muxer
+
+src/subtitles/legacy-text-formats.ts adapts, at FFmpeg commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8 (n9.0.2),
+libavformat/samidec.c (sami_probe, sami_read_header), libavformat/subviewerdec.c (subviewer_probe, get_multiplier,
+read_ts, subviewer_read_header), libavformat/subviewer1dec.c (subviewer1_probe, subviewer1_read_header),
+libavformat/vplayerdec.c (vplayer_probe, read_ts, vplayer_read_header), libavformat/realtextdec.c (realtext_probe,
+read_ts, realtext_read_header), libavformat/jacosubdec.c (timed_line, jacosub_probe, get_jss_cmd, read_ts, get_shift,
+jacosub_read_header), libavformat/pjsdec.c (pjs_probe, read_ts, pjs_read_header), libavformat/mpsubdec.c (mpsub_probe,
+parse_line, mpsub_read_header) and libavformat/aqtitledec.c (aqt_probe, aqt_read_header and its subfps option), each
+Copyright (c) 2012 Clément Bœsch; libavformat/stldec.c (stl_probe, get_pts, stl_read_header), Copyright (c) 2014 Eejya
+Singh; libavformat/subtitles.c (ff_subtitles_queue_insert with merging, ff_smil_extract_next_text_chunk,
+ff_smil_get_attr_ptr, ff_subtitles_read_chunk), Copyright (c) 2012-2013 Clément Bœsch; libavcodec/jacosub.h
+(jss_whitespace), Copyright (c) 2012 Clément Bœsch; libavformat/utils.c (ff_bprint_to_codecpar_extradata) and
+libavformat/format.c (av_probe_input_format3's choice of the best probe score), Copyright (c) 2000, 2001, 2002 Fabrice
+Bellard; libavutil/mathematics.c (av_gcd), Copyright (c) 2005-2012 Michael Niedermayer; and the %lld conversion of
+libavutil/avsscanf.c (from musl libc, MIT, Copyright (c) 2005-2014 Rich Felker et al.) for MPSub timestamps.
+src/subtitles/demux.ts gains the queue's merged insertion and the darwin-arm64 libc qsort(3) and heapsort(3) the queue
+finalization uses (Apple Libc stdlib/FreeBSD/qsort.c and heapsort.c, BSD-3-Clause, Copyright (c) 1991, 1993 The Regents
+of the University of California), pinned against the host's qsort by recorded vectors.
+src/subtitles/mux.ts adapts libavformat/jacosubenc.c (jacosub_write_header, the raw packet writer) and
+libavformat/rawenc.c (ff_raw_write_packet), part of FFmpeg.
+LGPL-2.1-or-later (the qsort/heapsort adaptation is BSD-3-Clause, compatible). See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime. UTF-16 input, an AQTitle frame
+rate that gives no time base and an untimed AQTitle event that gets a duration are refused.

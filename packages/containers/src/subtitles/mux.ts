@@ -277,3 +277,16 @@ export class LrcMuxer {
   }
   trailer(): string { return ''; }
 }
+
+/**
+ * The jacosub muxer (libavformat/jacosubenc.c, adapted from FFmpeg 9.0.2; see ../../NOTICE-LEGACY-TEXT-SUBTITLES): the
+ * codec extradata as the header, then every packet's bytes as they are (ff_raw_write_packet). jacosub is its only
+ * codec (FF_OFMT_FLAG_ONLY_DEFAULT_CODECS).
+ */
+export class JacosubMuxer {
+  static checkCodec(codec: string): string | null {
+    return codec === 'jacosub' ? null : 'jacosub muxer supports only codec jacosub for type subtitle';
+  }
+  header(extradata: string | null): string { return extradata ?? ''; }
+  packet(pkt: {readonly data: string}): string { return pkt.data; }
+}

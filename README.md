@@ -127,7 +127,7 @@ mpegts, MP4 and Matroska HEVC is copied to hevc, and ffprobe reads raw HEVC, all
 byte-identical to the pinned reference. HEVC is copy-only: commands that need
 decoding (which the pinned reference completes) are refused as not implemented.
 
-[Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`, [WebVTT](docs/contributing/webvtt.md) `.vtt`, and [MicroDVD, MPL2 and LRC](docs/contributing/microdvd-mpl2-lrc.md) `.sub`/`.txt`/`.lrc`) are
+[Text subtitles](docs/contributing/subtitles.md) (`.srt`, `.ass`/`.ssa`, [WebVTT](docs/contributing/webvtt.md) `.vtt`, [MicroDVD, MPL2 and LRC](docs/contributing/microdvd-mpl2-lrc.md) `.sub`/`.txt`/`.lrc`, and [SAMI, SubViewer 1/2, VPlayer, RealText, JACOsub, Spruce STL, PJS, MPSub and AQTitle](docs/contributing/legacy-text-subtitles.md) `.smi`/`.sub`/`.txt`/`.rt`/`.jss`/`.stl`/`.pjs`/`.aqt`) are
 demuxed, decoded, encoded and muxed by ports of the srt/ass demuxers and muxers,
 the subrip and ass decoders and the subrip, text and ass encoders: SRT to ASS, ASS
 to SRT, SRT to SRT, stream copy, `-map 0:s`, input and output `-ss`/`-t`/`-to`,
@@ -399,7 +399,7 @@ allow explicit budgets for larger inputs.
 
 See [CLI execution scope](docs/contributing/cli-execution.md) for the TypeScript API, supported arguments, result semantics and remaining limitations. Unsupported codec/filter options fail explicitly.
 
-A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format`/`-show_entries` stdout byte for byte (default, compact, csv, flat, ini, json and xml writers with their options) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS/WebVTT/MicroDVD/MPL2/LRC subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
+A scoped ffprobe entry point reproduces Native `-show_streams`/`-show_format`/`-show_entries` stdout byte for byte (default, compact, csv, flat, ini, json and xml writers with their options) for WAV, FLAC, raw PCM, Matroska audio, MP4/MOV (H.264, AAC-LC, MP3, QuickTime PCM), MPEG-TS, MP3 and SRT/ASS/WebVTT/MicroDVD/MPL2/LRC/SAMI/SubViewer/VPlayer/RealText/JACOsub/STL/PJS/MPSub/AQTitle subtitles (which also support `-show_packets`); other inputs and options are refused. See [ffprobe entry point](docs/contributing/ffprobe.md):
 
 ```sh
 npm run ffprobe -- --root ./media -- -v error -of json -show_streams -show_format input.wav

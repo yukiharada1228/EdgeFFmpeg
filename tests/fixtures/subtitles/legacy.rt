@@ -1,0 +1,8 @@
+<window type="generic" duration="15" bgcolor="black">
+<time begin="1.5"/>Hello <b>bold</b><br/>next
+<time begin="00:00:04.20" end="6"/><clear/>Second   spaced
+<Time Begin=8>Third<BR>line
+<time begin="0:10" end="0:12.5"/>minutes
+<time begin="20" end="19"/>reversed end
+<time/>no begin <unterminated
+</window>
