@@ -1,0 +1,23 @@
+Scoped edgedetect video filter (src/video-ops/edgedetect.ts) and the shared
+AVOption helpers (src/video-ops/native-options.ts)
+
+Adapts FFmpeg libavfilter/vf_edgedetect.c (edgedetect_options, init,
+query_formats, config_props, color_mix and filter_frame), libavfilter/
+edge_common.c (get_rounded_direction, ff_non_maximum_suppression,
+ff_double_threshold), libavfilter/edge_template.c at DEPTH 8 (ff_sobel_8,
+ff_gaussian_blur_8), the AV_OPT_TYPE_INT, FLAGS and DOUBLE rules of
+libavutil/opt.c (set_string_number, write_number) and the option shorthand
+rules of libavfilter/avfilter.c ff_filter_opt_parse.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_edgedetect.c: Copyright (c) 2012-2014 Clement Boesch. edge_template.c:
+Copyright (c) 2022 Thilo Borgmann. opt.c: Copyright (c) 2005 Michael
+Niedermayer; copyright the FFmpeg developers. These upstream files carry the
+LGPL-2.1-or-later header. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete edgedetect filter:
+frames run in the eight-bit formats of the three mode lists (gray, gbrp,
+yuv420p, yuv422p, yuv444p), all of which have frame storage here. enable=
+timelines, the generic threads, thread_type and extra_hw_frames options and
+runtime commands are refused before any output opens.

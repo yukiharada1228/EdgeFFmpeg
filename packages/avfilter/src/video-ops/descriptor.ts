@@ -40,6 +40,8 @@ export interface VideoRateConverterOptions<F> {
  bytes?(frame:F):number;
  /** Called once for every frame the converter stops holding. */
  release?(frame:F):void;
+ /** The frame event a held frame carries; converters that compute frames from their input (amplify) require it. */
+ event?(frame:F):FrameEvent;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;

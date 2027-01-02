@@ -1,0 +1,27 @@
+Scoped normalize video filter (src/video-ops/normalize.ts) and the
+AV_OPT_TYPE_COLOR parser (src/video-ops/native-options.ts)
+
+Adapts FFmpeg libavfilter/vf_normalize.c (normalize_options, find_min_max,
+find_min_max_planar, process, process_planar, normalize, pixel_fmts,
+config_input and filter_frame), libavutil/parseutils.c (av_parse_color and
+its color_table), the AV_OPT_TYPE_COLOR, INT and FLOAT rules of
+libavutil/opt.c (set_string_color, set_string_number, write_number) and the
+option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_normalize.c: Copyright (c) 2017 Richard Ling. opt.c: Copyright (c) 2005
+Michael Niedermayer; copyright the FFmpeg developers. These upstream files
+carry the LGPL-2.1-or-later header. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete normalize filter:
+frames run in the eight-bit formats with frame storage here (rgb24, bgr24,
+argb, rgba, abgr, bgra, gbrp) on the actor and timed paths. The 16-bit,
+padded-RGB and gbrap kernels, enable= timelines, runtime commands, the
+random/bikeshed colours (av_get_random_seed), non-ASCII colour strings and
+the generic thread options are refused before any output opens.
+
+The reference build contracts the independence and strength mixes and the
+lookup-table interpolation to fmadd (verified in vf_normalize.o); they are
+modelled with fusedMultiplyAdd. Float-to-int conversions saturate as arm64
+fcvtzs does on the pinned darwin-arm64 reference.
