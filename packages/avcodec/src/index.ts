@@ -280,3 +280,8 @@ export type {PcmDvdDecodeResult,PcmDvdDecodedFrame,PcmDvdEncoderGeometry,PcmDvdS
 export {decodePcmBlurayFrame,encodePcmBlurayFrame,parsePcmBlurayHeader,pcmBlurayEncoderGeometry,PcmBlurayError,PCM_BLURAY_ENCODER_LAYOUTS,PCM_BLURAY_ENCODER_SAMPLE_RATES} from './pcm-bluray.js';
 export type {PcmBlurayDecodedFrame,PcmBlurayEncoderGeometry,PcmBlurayStreamParameters} from './pcm-bluray.js';
 export {deinterleavePcm,interleavePlanarPcm,isPlanarPcmCodec,PcmPlanarError,PLANAR_PCM_PACKED,PLANAR_PCM_SAMPLE_BYTES} from './pcm-planar.js';
+export {parseTtaExtradata,decodeTtaFrame,ttaFrameBytes,TtaError} from './tta/decode.js';
+export type {TtaDecoderConfig,TtaDecodeOptions,TtaDecodedFrame,TtaSampleFormat} from './tta/decode.js';
+export {encodeTtaFrame,ttaEncoderParameters} from './tta/encode.js';
+export type {TtaEncoderConfig,TtaEncoderParameters,TtaEncodeOptions} from './tta/encode.js';
+export {ttaCrc32,ttaCrcUpdate} from './tta/data.js';

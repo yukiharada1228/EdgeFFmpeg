@@ -404,6 +404,14 @@ Native for mono/stereo, several rates and block sizes; see
 decodes mono/stereo WAV (tag 2 with its coefficient extradata) byte-exact with Native on its scope through the same
 paths; see [adpcm_ms](adpcm-ms.md).
 
+A dedicated TTA (True Audio) backend now ports the pinned decoder, encoder,
+demuxer and muxer. It decodes .tta to PCM/WAV/AIFF/AU/framecrc through the
+shared decoded-audio transform, encodes WAV or raw u8/s16/s24/s32 PCM to .tta,
+and stream-copies TTA into TTA. All of these are byte-identical to the pinned
+darwin-arm64 reference in the tested scope. Tiny frames that make Native emit
+uninitialized bytes, tags, Matroska output and damaged-stream recovery are
+refused explicitly. See [TTA](tta.md).
+
 The Linux normal image validation run
 [47546497978](https://github.com/yukiharada1228/EdgeFFmpeg/actions/runs/47546497978)
 is incomplete. Shard 1 finished with 29,604 passes and 316 byte/checksum

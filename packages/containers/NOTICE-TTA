@@ -1,0 +1,17 @@
+Scoped TTA (True Audio) demuxer and muxer
+
+src/tta/demux.ts and src/tta/mux.ts adapt the pinned FFmpeg 9.0.2 sources
+libavformat/tta.c (tta_probe, tta_read_header, tta_read_packet,
+tta_read_seek), libavformat/ttaenc.c (tta_init, tta_write_header,
+tta_write_packet, tta_write_trailer), libavformat/apetag.c (ff_ape_parse_tag,
+ape_tag_read_field, ff_ape_write_tag), the ff_id3v1_read presence check of
+libavformat/id3v1.c and the av_add_index_entry/ff_index_search_timestamp rules
+of libavformat/seek.c used by the TTA index.
+Fixed FFmpeg commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
+tta.c Copyright (c) 2006 Alex Beregszaszi; ttaenc.c Copyright (c) 2016 James
+Almer; apetag.c Copyright (c) 2007 Benjamin Zores <ben@geexbox.org>; id3v1.c
+Copyright (c) 2003 Fabrice Bellard.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation: ID3v2/ID3v1 tag parsing, APE binary
+items and non-seekable input are refused rather than ported.

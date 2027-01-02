@@ -189,3 +189,7 @@ export {muxFlacEncoded,parseFlacEncoderOptions,usesLevinson,flacChannelMaskTag} 
 export type {FlacEncoderSettings,FlacEncodeMuxOptions} from './flac/encode-mux.js';
 export {CAF_CODEC_TAGS,CafError,cafBitsPerSample,cafChanPayload,cafCodecFlags,cafCodecTag,cafHeader,cafLpcmCodec,cafMuxRefusal,cafPacketTable,cafPacketsOrThrow,cafPacketsUntilError,aacCookieParameters,cafCodecForTag,cafPcmHeader,cafProbeScore,cafSamplesPerPacket,detectCaf,muxCaf,openCafDemux,openCafPcm,supportsCafPcmCodec} from './caf.js';
 export type {CafDemux,CafDemuxOptions,CafLayout,CafMuxStream,CafPacket,CafPcmCodec,CafPcmInfo,CafReadEnd,CafStreamInfo} from './caf.js';
+export {openTta,probeTta,hasTtaId3v2,ttaSeekFrame,TtaDemuxError} from './tta/demux.js';
+export type {TtaDemuxInfo,TtaDemuxInput,TtaDemuxOptions,TtaTagInfo,TtaApeItem} from './tta/demux.js';
+export {muxTta,planTtaMux,validateTtaMux,TtaMuxError} from './tta/mux.js';
+export type {TtaMuxParameters,TtaMuxFrame,TtaMuxOptions} from './tta/mux.js';

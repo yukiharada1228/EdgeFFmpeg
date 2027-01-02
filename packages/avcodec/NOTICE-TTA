@@ -1,0 +1,18 @@
+Scoped TTA (True Audio) decoder and encoder
+
+src/tta/data.ts, src/tta/decode.ts and src/tta/encode.ts adapt the pinned FFmpeg
+9.0.2 sources libavcodec/tta.c (tta_decode_init, tta_decode_frame),
+libavcodec/ttaenc.c (tta_encode_init, tta_encode_frame, get_sample),
+libavcodec/ttadata.c/h (ff_tta_shift_1/16, ff_tta_filter_configs,
+ff_tta_rice_init, ff_tta_filter_init), the scalar filters of
+libavcodec/ttadsp.c and ttaencdsp.c, and the little-endian bit reader/writer
+semantics of libavcodec/get_bits.h, unary.h and put_bits.h.
+Fixed FFmpeg commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
+tta.c Copyright (c) 2006 Alex Beregszaszi; put_bits.h and get_bits.h
+Copyright (c) 2004 Michael Niedermayer <michaelni@gmx.at>; ttaenc.c, ttadata.c,
+ttadsp.c and ttaencdsp.c carry the FFmpeg project notice only.
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+FFmpeg is only a development reference and is not executed or linked into this
+TypeScript codec. Password (encrypted) streams and the x86 SIMD filters are not
+ported; this is not the complete decoder or encoder.

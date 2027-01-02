@@ -1,0 +1,13 @@
+Scoped TTA command routes
+
+src/tta-dispatch.ts, src/tta-decode.ts, src/tta-encode.ts and src/tta-frames.ts
+follow the pinned FFmpeg 9.0.2 CLI behaviour for TTA input and output:
+fftools/ffmpeg_demux.c (input seeking, guess_input_channel_layout),
+fftools/ffmpeg_mux_init.c and libavformat/mux.c (the "encoder" metadata entry and
+AVFMT_FLAG_BITEXACT), libavformat/format.c extension scoring for the .tta
+demuxer, and libavformat/demux.c avformat_find_stream_info copying the opened
+decoder's bits_per_raw_sample into stream-copied codec parameters.
+Fixed FFmpeg commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+This is a scoped adaptation, not the complete ffmpeg command-line tool.
