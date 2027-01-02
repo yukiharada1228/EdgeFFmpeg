@@ -1,0 +1,21 @@
+Scoped amplify video filter (src/video-ops/amplify.ts)
+
+Adapts FFmpeg libavfilter/vf_amplify.c (amplify_options, pixel_fmts, init,
+AMPLIFY_SLICE with uint8_t, int and CLIP8, amplify_frame, config_output,
+filter_frame and uninit), the AV_OPT_TYPE_INT, FLOAT and FLAGS rules of
+libavutil/opt.c (set_string_number, write_number), the default activation of
+libavfilter/avfilter.c (ff_filter_activate_default) and the option shorthand
+rules of ff_filter_opt_parse.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_amplify.c: Copyright (c) 2018 Paul B Mahol. opt.c: Copyright (c) 2005
+Michael Niedermayer; copyright the FFmpeg developers. These upstream files
+carry the LGPL-2.1-or-later header. See COPYING.LGPLv2.1 and
+../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices
+remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete amplify filter:
+frames run in the eight-bit formats with frame storage here (gray, yuv420p,
+yuv422p, yuv444p, gbrp, yuva420p) on single-input chains of the actor and
+timed paths, as one slice. The 9-16 bit and float kernels, enable=
+timelines, runtime commands, frames without timestamps and the generic
+thread options are refused before any output opens.

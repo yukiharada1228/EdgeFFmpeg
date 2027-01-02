@@ -63,6 +63,8 @@ export interface VideoRateConverterOptions<F> {
  interlaced?(frame:F):boolean;
  /** AV_FRAME_FLAG_TOP_FIELD_FIRST of a pushed frame, for converters that read it (separatefields, fieldorder, telecine). */
  topFieldFirst?(frame:F):boolean;
+ /** The frame event a held frame carries; converters that compute frames from their input (amplify) require it. */
+ event?(frame:F):FrameEvent;
  readonly signal?:AbortSignal;readonly maxStateBytes?:number;
  /** Filter instance name for configuration messages (Parsed_fps_0). */
  readonly instance?:string;
