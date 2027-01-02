@@ -211,3 +211,5 @@ export {probeWavFormatTag,openWmaWav,readWmaWavPackets,wmaPacketDuration,WmaWavE
 export type {WmaWavInfo,WmaWavOptions,WmaWavPacket} from './wma-wav.js';
 export {dvProbe,readDvHeader,DvDemuxer,DvDemuxError,dvExtractPack,dvExtractAudio,dvExtractAudioInfo,dvAudio12to16} from './dv/demux.js';
 export type {DvHeader,DvPacket,DvVideoPacket,DvAudioPacket,DvAudioInfo,DvDemuxOptions,DvDemuxErrorCode} from './dv/demux.js';
+export {DvMuxer,DvMuxError,dvAudioFrameSize,dvSmpteTimecode,DV_AAUX_PACKS_DIST} from './dv/mux.js';
+export type {DvMuxAudioStream,DvMuxVideoStream} from './dv/mux.js';

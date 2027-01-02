@@ -46,6 +46,7 @@ import {routeVp8Ivf} from './vp8-ivf.js';
 import {routeProresMov} from './prores-mov.js';
 import {routeMpeg4Video} from './mpeg4-video-input.js';
 import {routeDvInput} from './dv-input.js';
+import {executeDvEncode,wantsDvEncode} from './dv-output.js';
 import {routeH263Video} from './h263-video-input.js';
 import {routeWebpInput} from './webp-input.js';
 import {routeTiffInput} from './tiff-input.js';
@@ -218,6 +219,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       context={...context,budget:Object.freeze({...context.budget}),filesystem:Object.freeze({openRead:filesystem.openRead.bind(filesystem),openWrite:filesystem.openWrite.bind(filesystem),...(filesystem.outputExists?{outputExists:filesystem.outputExists.bind(filesystem)}:{})}),...(context.reportDiagnostic?{reportDiagnostic:context.reportDiagnostic.bind(context)}:{})};
       const unsupported = (message: string): never => { throw new ExecutionError('unsupported-command', message); };
       if(wantsHuffyuv(command))return executeHuffyuv(command,context,numericProfile);
+      // dvvideo encoding (-c:v dvvideo, or the dv muxer) of declared rawvideo input, with an optional declared s16le input
+      // interleaved by the dv muxer, owns its whole pipeline.
+      if(wantsDvEncode(command))return executeDvEncode(command,context,numericProfile,pixelArithmetic);
       if(command.inputs.some(file=>['gif','gif_pipe'].includes(file.options.filter(option=>option.name==='-f').at(-1)?.value??'')))return createGifBackend(pixelArithmetic,numericProfile).execute(command,context);
       // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
       if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}

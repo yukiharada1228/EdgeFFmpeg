@@ -324,4 +324,7 @@ export type {WmaDecoderConfig,WmaDecodedFrame,WmaDecodeResult} from './wma/decod
 /** DV video decoder (dvdec.c) with the dv_profile.c profiles, the dv.c DIF layout and the 2-4-8 IDCT. */
 export {DvVideoDecoder,DvDecodeError,dvRunLevelVlc,DV_PROFILES,DV_PROFILE_BYTES,DV_MAX_FRAME_SIZE,DV_TIMESCALE_AUDIO,DV_TIMESCALE_VIDEO,DV_AUDIO_SOURCE,DV_AUDIO_CONTROL,DV_VIDEO_CONTROL,DV_TIMECODE,dvFrameProfile,dvWorkChunks,dvWorkPoolSize,dvMbXY,dvProfileIsHd,dvProfileIs1080i50,dvProfileIs720p50,simpleIdct248Put,dvIdctPut,dvIdctPermutation,DV_ZIGZAG248_DIRECT,DV_QUANT_SHIFTS,DV_QUANT_OFFSET,DV_VLC_LEN,DV_VLC_RUN,DV_VLC_LEVEL,NB_DV_VLC,DV_IWEIGHT_88,DV_IWEIGHT_248,DV_IWEIGHT_1080_Y,DV_IWEIGHT_1080_C,DV_IWEIGHT_720_Y,DV_IWEIGHT_720_C,DV100_QSTEP} from './dv/index.js';
 export type {DvDecoderOptions,DvDecodedFrame,DvProfile,DvPixelFormat,DvRational,DvWorkChunk,DvIdct} from './dv/index.js';
+/** DV video encoder (dvenc.c) for the SD 4:2:0 and 4:2:2 profiles. */
+export {DvVideoEncoder,DvEncodeError,dvCodecProfile,dvVlcMap,fdct248Islow8,vsadIntra8,DV_WEIGHT_88,DV_WEIGHT_248,DV_ENCODER_PIXEL_FORMATS} from './dv/index.js';
+export type {DvEncoderOptions,DvEncoderFrame,DvFdct} from './dv/index.js';
 export {simpleIdctRowCondDc} from './mjpeg-idct.js';
