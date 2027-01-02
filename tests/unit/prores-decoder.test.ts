@@ -171,8 +171,12 @@ describe('ProRes MOV route',()=>{
       [['-ss','0.04','-i','/proxy.mov','-f','rawvideo','/o12'],/-ss on ProRes MOV input/],
       [['-i','/proxy.mov','-c:v','rawvideo','-c:a','pcm_s16le','-f','framemd5','/o13'],/-c:a pcm_s16le on decoded ProRes/],
       [['-i','/proxy.mov','-flags','+bitexact','-f','rawvideo','/o14'],/-flags on decoded ProRes output/],
-      // -fps_mode/-vsync commands are the MP4 H.264 passthrough route's: left to it, which refuses them without I/O here.
+      // -fps_mode on a mov input to rawvideo/framecrc belongs to the MP4 H.264 route, which refuses it without I/O here.
       [['-i','/proxy.mov','-fps_mode','passthrough','-f','rawvideo','/o16'],/H264 codec module is not configured/],
+      [['-i','/proxy.mov','-fps_mode','passthrough','-f','framemd5','/o22'],/-fps_mode on decoded ProRes MOV input is not implemented/],
+      // -vn with the audio track auto-mapped by framecrc/framemd5 or mapped by -map 0: Native writes the audio stream.
+      [['-i','/audio.mov','-vn','-f','framecrc','/o17'],/-vn on ProRes MOV input leaves the input's audio stream/],
+      [['-i','/audio.mov','-vn','-map','0','-f','framemd5','/o18'],/-vn on ProRes MOV input leaves the input's audio stream/],
     ];
     for(const [args,message] of refusals){
       const result=await run(['-y',...args]);
@@ -182,6 +186,12 @@ describe('ProRes MOV route',()=>{
     }
     const none=await run(['-y','-i','/proxy.mov','-vn','-f','rawvideo','/o15']);
     expect(none.exitCode).toBe(234);
+    // No stream is left when rawvideo (no default audio encoder), -an or a video map drops the audio track.
+    for(const [index,args] of [['-vn','-f','rawvideo'],['-vn','-an','-f','framecrc'],['-vn','-map','0:v','-f','framemd5']].entries()){
+      const empty=await run(['-y','-i','/audio.mov',...args,`/o${19+index}`]);
+      expect(empty.exitCode,args.join(' ')).toBe(234);
+      expect(existsSync(join(root,`o${19+index}`)),args.join(' ')).toBe(false);
+    }
   });
   it('accepts thread options, declared formats, -c:v prores, -pix_fmt of the decoded format and frame limits',async()=>{
     const first=await run(['-y','-threads','1','-thread_type','slice','-f','mov','-c:v','prores','-i','/interlaced-tff.mov','-pix_fmt','yuv422p10le','-frames:v','2','-f','framemd5','-bitexact','/a.md5']);

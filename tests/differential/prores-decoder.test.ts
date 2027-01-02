@@ -105,6 +105,14 @@ it('follows the options Native accepts: frame limits, thread options, declared f
   await compare(['-i','audio.mov','-map','0:v','-f','framecrc'],'out.crc');
   await compare(['-i','audio.mov','-map','0:0','-f','framemd5'],'out.md5');
   await compare(['-i','audio.mov','-map','0','-an','-f','framemd5'],'out.md5');
+  // -vn leaves no output stream (Native: "Output file does not contain any stream", 234) unless a non-video track is
+  // mapped: rawvideo has no default audio encoder, -an or a video map drops the audio, and hq.mov has no other track.
+  await compare(['-i','audio.mov','-vn','-f','rawvideo'],'out.yuv');
+  await compare(['-i','audio.mov','-vn','-an','-f','framecrc'],'out.crc');
+  await compare(['-i','audio.mov','-vn','-map','0:v','-f','framemd5'],'out.md5');
+  await compare(['-i','audio.mov','-vn','-map','0','-an','-f','framecrc'],'out.crc');
+  await compare(['-i','hq.mov','-vn','-f','framecrc'],'out.crc');
+  await compare(['-i','hq.mov','-vn','-map','0','-f','framemd5'],'out.md5');
 },900000);
 
 it('decodes patched headers and slices: default and luma-only matrices, quantisers above 128 (int16 wrap), version 1, frame type 3, colour fields',async()=>{
@@ -202,7 +210,27 @@ it('refuses unported inputs and options explicitly before writing',async()=>{
   await refused(['-i','hq.mov','-ss','0.05','-f','framemd5'],'out.md5',/-ss on decoded ProRes/);
   await refused(['-flags','gray','-i','hq.mov','-f','framemd5'],'out.md5',/-flags on ProRes input/);
   await refused(['-idct','simple','-i','hq.mov','-f','framemd5'],'out.md5',/-idct on ProRes input/);
+  // -vn with the audio track auto-mapped (framecrc/framemd5) or mapped by -map 0: Native encodes the audio and succeeds.
+  await refused(['-i','audio.mov','-vn','-f','framecrc'],'out.crc',/-vn on ProRes MOV input leaves the input's audio stream/);
+  await refused(['-i','audio.mov','-vn','-f','framemd5'],'out.md5',/-vn on ProRes MOV input leaves the input's audio stream/);
+  await refused(['-i','audio.mov','-vn','-map','0','-f','framecrc'],'out.crc',/-vn on ProRes MOV input leaves the input's audio stream/);
+  await refused(['-i','hq.mov','-fps_mode','passthrough','-f','framemd5'],'out.md5',/-fps_mode on decoded ProRes MOV input/);
+  await refused(['-i','audio.mov','-an','-fps_mode:v','cfr','-f','framemd5'],'out.md5',/-fps_mode:v on decoded ProRes MOV input/);
+  // A mov input to rawvideo/framecrc with -fps_mode is the MP4 H.264 route's command, refused there before any I/O.
+  await refused(['-i','hq.mov','-fps_mode','passthrough','-f','rawvideo'],'out.yuv',/H264 codec module is not configured/);
 },600000);
+
+it('refuses MOV files the shared MOV demuxer does not read (QuickTime timecode track, AAC audio) before writing',async()=>{
+  // Native prores_ks files: HQ with a tmcd data track, and Standard with a versioned (AAC) audio sample entry. Native
+  // decodes both; the mov demuxer port stops at the tmcd handler and the versioned audio entry, so no route claims them.
+  const encode=(args:readonly string[],name:string)=>{const run=spawnSync(native,['-v','error','-nostdin','-y',...args,join(root,name)],{encoding:'utf8',timeout:60000});expect(run.status,run.stderr).toBe(0);return name;};
+  const timecode=encode(['-f','lavfi','-i','testsrc=s=64x32:r=25:d=0.2','-c:v','prores_ks','-profile:v','3','-timecode','01:00:00:00'],'timecode.mov');
+  const aac=encode(['-f','lavfi','-i','testsrc=s=64x32:r=25:d=0.2','-f','lavfi','-i','sine=d=0.2','-c:v','prores_ks','-c:a','aac','-shortest'],'aac.mov');
+  await refused(['-i',timecode,'-an','-f','framemd5'],'out.md5',/MP4 track handler is not implemented/);
+  await refused(['-i',timecode,'-f','rawvideo'],'out.yuv',/not (implemented|configured)/);
+  await refused(['-i',aac,'-an','-f','framemd5'],'out.md5',/Versioned MP4 audio sample entries are not implemented/);
+  await refused(['-i',aac,'-f','rawvideo'],'out.yuv',/not (implemented|configured)/);
+},300000);
 
 it('runs through the Node CLI launcher like Native',()=>{
   const cli=mkdtempSync(join(root,'cli-'));

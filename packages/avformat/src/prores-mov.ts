@@ -21,6 +21,7 @@ import {assertOutputPolicy} from './output-policy.js';
 import {openMp4Input} from './open-mp4-input.js';
 import {probeMp4Ftyp} from './matroska-mp4.js';
 import {probeH264OutputClock} from './h264-framecrc.js';
+import {wantsMp4H264Decode} from './mp4-h264.js';
 import {rawVideoOutputClock} from './video-output/output-clock.js';
 import {createVideoEncoderSync} from './video-output/sync.js';
 import {videoPacketDuration} from './video-output/packet-duration.js';
@@ -61,9 +62,10 @@ export async function routeProresMov(command:ParsedCommand,context:BackendContex
   const input=command.inputs[0]!,format=declaredFormat(input.options);
   if(format!==undefined&&!MOV_NAMES.includes(format))return null;
   if(!input.url.startsWith('/')||input.url==='/')return null;
-  // Frame timing options (-fps_mode, -vsync) shape the MP4 H.264 passthrough route's commands, which that route checks
-  // before any I/O; this route implements neither, so it leaves those commands alone without opening the input.
-  if(command.global.some(option=>option.name.split(':')[0]==='-vsync')||command.outputs[0]!.options.some(option=>['-fps_mode','-vsync'].includes(option.name.split(':')[0]!)))return null;
+  // Frame timing options on a command the MP4 H.264 route claims (wantsMp4H264Decode: a mov/mp4 input to rawvideo or
+  // framecrc) are that route's: it checks its codec module and budget reservation before any I/O, so this route leaves
+  // them alone without opening the input. Every other -fps_mode command on ProRes input is refused in planDecode.
+  if(wantsMp4H264Decode(command)&&(command.global.some(option=>option.name.split(':')[0]==='-vsync')||command.outputs[0]!.options.some(option=>['-fps_mode','-vsync'].includes(option.name.split(':')[0]!))))return null;
   context.signal.throwIfAborted();
   let opened:ReadHandle;
   try{opened=await context.filesystem.openRead(input.url);}catch{return null;}
@@ -99,7 +101,7 @@ function planDecode(command:ParsedCommand,track:Mp4TrackInfo,others:readonly Mp4
     unsupported(`Unsupported ProRes MOV input option: ${option.name}`);
   }
   const output=command.outputs[0]!;
-  let bitexact=false,limit:bigint|null=null;
+  let bitexact=false,limit:bigint|null=null,videoDisabled=false;
   for(const option of output.options){
     const base=option.name.split(':')[0]!;
     if(option.name==='-f'||threadOption(option.name))continue;
@@ -113,7 +115,8 @@ function planDecode(command:ParsedCommand,track:Mp4TrackInfo,others:readonly Mp4
     if(decoderOverride(option.name))unsupported(`${option.name} on decoded ProRes output is not implemented`);
     if(['-vf','-filter','-s','-r','-aspect','-enc_time_base'].includes(base))unsupported(`${option.name} on decoded ProRes MOV input is not implemented`);
     if(['-ss','-t','-to'].includes(base))unsupported(`${option.name} on decoded ProRes MOV input is not implemented`);
-    if(option.name==='-vn')throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
+    if(option.name==='-vn'){videoDisabled=true;continue;}
+    if(base==='-fps_mode')unsupported(`${option.name} on decoded ProRes MOV input is not implemented (the default video sync method is)`);
     unsupported(`Unsupported output option for decoded ProRes MOV input: ${option.name}`);
   }
   const format=(declaredFormat(output.options)??'rawvideo') as DecodePlan['format'];
@@ -121,6 +124,17 @@ function planDecode(command:ParsedCommand,track:Mp4TrackInfo,others:readonly Mp4
   const maps=output.options.filter(option=>option.name==='-map');
   const disabled:Record<string,string>={audio:'-an',subtitle:'-sn'};
   const kept=(list:readonly Mp4TrackInfo[])=>list.filter(entry=>!output.options.some(option=>option.name===disabled[entry.type]));
+  if(videoDisabled){
+    // -vn: the output has a stream only when an explicit -map, or map_auto_audio (framecrc/framemd5 have a default audio
+    // encoder, rawvideo none), selects a non-video track; only then does Native succeed, writing streams this route does
+    // not produce. Otherwise ffmpeg_mux_init.c fails with "Output file does not contain any stream" (AVERROR(EINVAL)).
+    const map=maps.length===1?maps[0]!.value??'':null;
+    const streams=map===null
+      ?(format==='rawvideo'?[]:kept(others.filter(entry=>entry.type==='audio')))
+      :map==='0'?kept(others):VIDEO_MAPS.includes(map)||map===`0:${track.index}`||map===`0:${track.index}?`?[]:null;
+    if(maps.length>1||streams===null||streams.length)unsupported(`-vn on ProRes MOV input leaves the input's ${streams?.length?streams.map(entry=>entry.type).join(', '):'other'} stream(s) in the output, which is not implemented`);
+    throw new ExecutionError('invalid-arguments','Output file does not contain any stream',{exitCode:234});
+  }
   if(maps.length>1)unsupported('Several -map options for decoded ProRes MOV input are not implemented (Native maps each one to its own output stream)');
   if(maps.length){
     const value=maps[0]!.value??'';

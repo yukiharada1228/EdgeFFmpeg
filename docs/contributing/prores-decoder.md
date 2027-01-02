@@ -110,8 +110,18 @@ Refused before any output, with the reason in the message:
 - non-identity track matrices (Native rotates or flips the frames)
 - edit lists that discard samples, composition offsets, samples without timestamps, several video tracks
 - an audio track that the `framecrc`/`framemd5` muxers would map automatically (use `-an` or `-map 0:v`), more than one `-map`, and maps that select other streams
+- `-vn` when a non-video track would still reach the output: the audio track auto-mapped by `framecrc`/`framemd5`, or `-map 0` without `-an`. Native encodes that audio and succeeds. When no stream is left (`rawvideo`, which has no default audio encoder, `-an`, a video map, or no other track), the port returns Native's "Output file does not contain any stream" (exit 234).
+- `-fps_mode` (Native accepts it; only the default video sync is ported). `-vsync` is rejected by the option parser, as in Native 9.0.2.
 
-Commands with `-fps_mode` or `-vsync` are not claimed. Those options shape the MP4 H.264 passthrough route's commands, which that route refuses before any I/O, so this route leaves them alone without opening the input.
+One exception: a `-fps_mode` command that the MP4 H.264 route claims (a `mov`/`mp4` input, declared or named `.mov`/`.mp4`, to `rawvideo` or `framecrc`) is left to that route without opening the input, because that route checks its codec module and budget reservation before any I/O. Such commands get that route's message, for example "H264 codec module is not configured", rather than a ProRes one. They still fail before any output.
+
+### MOV files the shared demuxer does not read
+
+These files fail in the shared MOV demuxer port (`packages/containers/src/mp4`) before the ProRes route sees the track. No output is opened, but the message comes from whichever route claims the file next, so it does not name ProRes. Native decodes both (tested with `prores_ks` files in `tests/differential/prores-decoder.test.ts`).
+- a QuickTime timecode (`tmcd`) track, which the mov muxer writes for `-timecode` and which camera and editor files often carry: "MP4 track handler is not implemented", or "H264 codec module is not configured" with `-f rawvideo`
+- AAC or other audio in a versioned QuickTime sound sample entry: "Versioned MP4 audio sample entries are not implemented", even with `-an`, or "H264 codec module is not configured" with `-f rawvideo`
+
+Of the audio tracks, only the unversioned entries the demuxer port reads (such as the PCM in `audio.mov`) can sit beside the ProRes track.
 
 ProRes encoding (`prores`, `prores_aw`, `prores_ks`) and `prores_raw` are out of scope.
 
@@ -146,4 +156,4 @@ ProRes encoding (`prores`, `prores_aw`, `prores_ks`) and `prores_raw` are out of
   - eight synthesized streams over every pixel format and several time bases
   - trailing bits after the coefficients: either matching output, or Native's reported damage refused by the port
   - empty chroma scans, `pasp` and track-header aspect ratios
-  - the refusals and the Node CLI launcher
+  - `-vn` with and without a stream left, `-fps_mode`, the other refusals, timecode and AAC files the demuxer port does not read, and the Node CLI launcher
