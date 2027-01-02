@@ -14,6 +14,7 @@ export type {QoiBackendConfiguration} from './qoi-stream.js';
 import {createQoiBackend} from './qoi-stream.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {probeQoiInput} from './qoi-probe.js';
+import {executeProresOutput,wantsProresOutput} from './prores-output.js';
 import {probePbmInput} from './pbm-probe.js';
 import {createPbmBackend} from './pbm-stream.js';
 import {createPnmBackend,declaredPnmCodec} from './pnm-backend.js';
@@ -528,6 +529,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         if(deferredImage2!==null)throw deferredImage2;
         return (qoi?createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
       }
+      if(wantsProresOutput(command))return executeProresOutput(command,context,numericProfile);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.length===1&&command.outputs.length===1&&command.inputs[0]!.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo'&&['pgm','ppm','pgmyuv','pam'].includes(command.outputs[0]!.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value??''))return executeRawVideo(command,context,pixelArithmetic,numericProfile);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
@@ -1171,3 +1173,5 @@ export {videoEncoderSyncCheckpointBytes} from './video-output/sync-checkpoint.js
 export type {VideoSyncPayloadCodec,VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './video-output/sync-checkpoint.js';
 export {FFprobe,FFprobeError} from './ffprobe/ffprobe.js';
 export type {FFprobeOptions,FFprobeResult} from './ffprobe/ffprobe.js';
+
+export {executeProresOutput,wantsProresOutput,parseProresProfileOption,parseProresCodecFlags,proresReferenceCodecIdent} from './prores-output.js';
