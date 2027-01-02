@@ -13,7 +13,7 @@ import type {Mp4MuxTrack,Mp4Timing} from './mux-metadata.js';
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
 /** Writer modes: the stream-copy MOV family plus MODE_MP4 (encoded and fragmented paths) and MODE_ISM (the ismv muxer, always fragmented). */
 export type MovWriterMode=MovVariantMode|'mp4'|'ismv';
-export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'h263'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
+export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'h263'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3'|'adpcm_ima_qt';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
@@ -71,7 +71,7 @@ class Writer {
 }
 const ascii=(value:string)=>Uint8Array.from(value,c=>c.charCodeAt(0));
 /** AVMediaType of an output stream. */
-const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'||stream.codec==='ac3'?'audio':stream.codec==='mov_text'?'subtitle':'video';
+const kindOf=(stream:MovVariantStream):'video'|'audio'|'subtitle'=>stream.codec==='aac'||stream.codec==='alac'||stream.codec==='ac3'||stream.codec==='adpcm_ima_qt'?'audio':stream.codec==='mov_text'?'subtitle':'video';
 const matrix=(w:Writer)=>{w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x10000);w.u32(0);w.u32(0);w.u32(0);w.u32(0x40000000);};
 /** movenc.c put_descr: always a four-byte expandable size. */
 const putDescriptor=(w:Writer,tag:number,size:number)=>{w.u8(tag);for(let i=3;i>0;i--)w.u8((size>>>(7*i))|0x80);w.u8(size&0x7f);};
@@ -233,6 +233,7 @@ function audioEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
  const channels=stream.channels!,rate=stream.sampleRate!;
  if(stream.codec==='alac')return alacEntry(w,stream,mode,clusters,scale,trackDuration,skipChan);
  if(stream.codec==='ac3')return ac3Entry(w,stream,mode,clusters,scale,trackDuration,skipChan);
+ if(stream.codec==='adpcm_ima_qt')return imaQtEntry(w,stream,mode,skipChan);
  // mov_write_audio_tag: AAC is audio_vbr, so MOV writes SoundDescription v1 (v2 above 16-bit rates or two channels).
  if(mode==='mov'&&(rate>65535||!channels||channels>2))throw new Mp4Error('unsupported','MOV SoundDescription version 2 is not implemented');
  w.box(stream.tag,b=>{
@@ -318,6 +319,23 @@ function ac3Entry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,clusters:r
    b.bytes(stream.extradata);
    if(mode==='mp4')btrt(b,clusters,scale,trackDuration,stream);
   }
+ });
+}
+/**
+ * mov_write_audio_tag for adpcm_ima_qt ('ima4') in MODE_MOV: mov_init marks it audio_vbr (frame_size 64 > 1, and the
+ * explicit ILBC/ADPCM_IMA_QT rule) without a sample_size, so it writes SoundDescription v1 with 16-bit samples, compression
+ * ID -2, 64 samples per packet, 0 bytes per packet and per frame (sample_size / channels, sample_size), 2 bytes per sample,
+ * no wave atom (no extradata) and 'chan'. Only MODE_MOV has the ima4 tag (mov_codec_ids); the other modes are refused.
+ */
+function imaQtEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,skipChan:boolean){
+ const channels=stream.channels!,rate=stream.sampleRate!;
+ if(mode!=='mov')throw new Mp4Error('unsupported','adpcm_ima_qt is written by the mov muxer only');
+ if(rate>65535||!channels||channels>2)throw new Mp4Error('unsupported','MOV SoundDescription version 2 (more than two channels or rates above 65535) is not implemented');
+ w.box(stream.tag,b=>{
+  b.u32(0);b.u16(0);b.u16(1);b.u16(1);b.u16(0);b.u32(0);
+  b.u16(channels);b.u16(16);b.u16(0xfffe);b.u16(0);b.u16(rate);b.u16(0);
+  b.u32(stream.frameSize!);b.u32(0);b.u32(0);b.u32(2);
+  if(!skipChan)b.box('chan',c=>{c.u32(0);c.u32(channels===1?0x640001:0x650002);c.u32(0);c.u32(0);});
  });
 }
 /** mov_write_udta_tag (and PSP's title-only uuid USMT, absent without a title). */

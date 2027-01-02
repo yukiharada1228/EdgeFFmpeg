@@ -22,7 +22,7 @@ const MAX_DEPTH=16;
 /** onMetaData keys amf_parse_object consumes without storing them in s->metadata (dump_full_metadata off). */
 const CONSUMED_KEYS=new Set(['duration','filesize','width','height','videodatarate','framerate','videocodecid','audiodatarate','audiosamplerate','audiosamplesize','stereo','audiocodecid','datastream']);
 
-export type FlvCodec='h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8';
+export type FlvCodec='h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
 /** One AVStream as create_stream and the tag walk leave its codec parameters. */
 export interface FlvDemuxStream {
   readonly index:number;readonly kind:'video'|'audio';readonly codec:FlvCodec;
@@ -254,8 +254,9 @@ export function demuxFlv(bytes:Uint8Array,options:FlvDemuxOptions):FlvFile{
       switch(codecId){
         case 0x00:case 0x30:codec=bits===8?'pcm_u8':'pcm_s16le';break;
         case 0x20:codec='mp3';break;
+        case 0x10:codec='adpcm_swf';break;
         case 0xa0:codec='aac';break;
-        default:return unsupported(`FLV audio codec id ${codecId>>4} is not implemented (only PCM, MP3 and AAC)`);
+        default:return unsupported(`FLV audio codec id ${codecId>>4} is not implemented (only PCM, ADPCM, MP3 and AAC)`);
       }
       stream=streams.find(s=>s.kind==='audio');
       if(stream){

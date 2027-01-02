@@ -191,6 +191,9 @@ export type {ImaWavEncoder,ImaWavEncoderGeometry} from './ima-wav-encode.js';
 
 export {decodeAdpcmMsBlock,adpcmMsBlockSamples,createAdpcmMsEncoder,adpcmMsEncoderGeometry,AdpcmMsError,ADPCM_MS_BLOCK_SIZE_MIN,ADPCM_MS_BLOCK_SIZE_MAX,ADPCM_MS_BLOCK_SIZE_DEFAULT} from './adpcm-ms.js';
 export type {AdpcmMsFormat,AdpcmMsOptions,AdpcmMsDecodedBlock,AdpcmMsEncoder,AdpcmMsEncoderGeometry} from './adpcm-ms.js';
+export {ADPCM_STEP_TABLE,ADPCM_INDEX_TABLE,ADPCM_YAMAHA_DIFFLOOKUP,ADPCM_YAMAHA_INDEXSCALE,ADPCM_SWF_INDEX_TABLES} from './adpcm-tables.js';
+export {createAdpcmEncoder,createAdpcmDecoder,adpcmEncoderGeometry,adpcmPacketSamples,AdpcmCodecError,ADPCM_YAMAHA_BLOCK_SIZE_MIN,ADPCM_YAMAHA_BLOCK_SIZE_MAX,ADPCM_YAMAHA_BLOCK_SIZE_DEFAULT,ADPCM_SWF_SAMPLE_RATES,ADPCM_SWF_FRAME_SIZE,ADPCM_IMA_QT_FRAME_SIZE} from './adpcm-qt-swf-yamaha.js';
+export type {AdpcmQtSwfYamahaCodec,AdpcmEncoder,AdpcmEncoderGeometry,AdpcmDecoder,AdpcmDecodedPacket} from './adpcm-qt-swf-yamaha.js';
 export {Mp3Decoder,Mp3Error} from './mp3/decoder.js';
 export {createMp2Encoder,planMp2Encoder,mp2EncoderTables,mp2PacketSizer,Mp2EncodeError,MP2_FRAME_SIZE,MP2_INITIAL_PADDING,MP2_ENCODER_SAMPLE_RATES,MP2_DEFAULT_BIT_RATE} from './mp2-encode.js';
 export type {Mp2Encoder,Mp2EncoderArithmetic,Mp2EncoderPlan,Mp2EncoderTables} from './mp2-encode.js';

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
-// Scoped adaptation of the pinned FFmpeg 9.0.2 audio encode framing for adpcm_ima_wav and adpcm_ms: fftools buffersink frames of
+// Scoped adaptation of the pinned FFmpeg 9.0.2 audio encode framing for adpcm_ima_wav, adpcm_ms, adpcm_ima_qt, adpcm_swf and adpcm_yamaha: fftools buffersink frames of
 // exactly frame_size samples, libavcodec/encode.c pad_last_frame (silence padding of a short last frame, its
 // AV_FRAME_DATA_SKIP_SAMPLES discard count) and encode_set_packet_props (pts, duration from the frame, AV_PKT_DATA_SKIP_SAMPLES).
-// See ../../avcodec/NOTICE-IMA-WAV-ENCODER and ../../avcodec/NOTICE-ADPCM-MS.
+// See ../../avcodec/NOTICE-IMA-WAV-ENCODER, ../../avcodec/NOTICE-ADPCM-MS and ../../avcodec/NOTICE-ADPCM-QT-SWF-YAMAHA.
 import {ExecutionError} from '@edge-ffmpeg/core';
-import {AdpcmMsError,adpcmMsEncoderGeometry,createAdpcmMsEncoder,createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError} from '@edge-ffmpeg/avcodec';
+import {AdpcmCodecError,adpcmEncoderGeometry,AdpcmMsError,adpcmMsEncoderGeometry,createAdpcmEncoder,createAdpcmMsEncoder,createImaWavEncoder,imaWavEncoderGeometry,ImaWavEncodeError} from '@edge-ffmpeg/avcodec';
 import type {ImaWavEncoderGeometry} from '@edge-ffmpeg/avcodec';
 import type {AudioEncoderCodec} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,PacketSideData} from '@edge-ffmpeg/avutil';
@@ -34,6 +34,13 @@ export interface AdpcmEncoderPlan {readonly frameSize:number;readonly blockAlign
  */
 export function planAdpcmEncoder(codec:AudioEncoderCodec,blockSize:number,channels:number,sampleRate:number):AdpcmEncoderPlan{
  if(codec==='adpcm_ima_wav')return planImaWavEncoder(blockSize,channels,sampleRate);
+ if(codec==='adpcm_ima_qt'||codec==='adpcm_swf'||codec==='adpcm_yamaha'){
+  try{const {frameSize,blockAlign}=adpcmEncoderGeometry(codec,channels,blockSize);return Object.freeze({frameSize,blockAlign});}
+  catch(error){
+   if(error instanceof AdpcmCodecError&&error.message==='block size must be power of 2')throw new ExecutionError('invalid-arguments',`${codec}: block size must be power of 2`,{exitCode:234});
+   throw new ExecutionError('unsupported-command',error instanceof Error?error.message:String(error));
+  }
+ }
  try{const {frameSize,blockAlign,extradata}=adpcmMsEncoderGeometry(blockSize,channels,sampleRate);return Object.freeze({frameSize,blockAlign,extradata});}
  catch(error){
   if(error instanceof AdpcmMsError&&error.message==='block size must be power of 2')throw new ExecutionError('invalid-arguments','adpcm_ms: block size must be power of 2',{exitCode:234});
@@ -53,7 +60,7 @@ function skipSamples(discard:number):PacketSideData{
  */
 export async function* encodeImaWavPackets(pcm:AsyncIterable<MediaPacket>,options:ImaWavPacketOptions):AsyncIterable<MediaPacket>{
  const {channels,sampleRate,blockSize,startPts,samples,signal}=options,codec=options.codec??'adpcm_ima_wav';
- const encoder=codec==='adpcm_ms'?createAdpcmMsEncoder({channels,sampleRate,blockSize}):createImaWavEncoder({channels,sampleRate,blockSize}),{frameSize}=encoder.geometry;
+ const encoder=codec==='adpcm_ms'?createAdpcmMsEncoder({channels,sampleRate,blockSize}):codec==='adpcm_ima_qt'||codec==='adpcm_swf'||codec==='adpcm_yamaha'?createAdpcmEncoder({codec,channels,blockSize}):createImaWavEncoder({channels,sampleRate,blockSize}),{frameSize}=encoder.geometry;
  const planes=Array.from({length:channels},()=>new Int16Array(frameSize)),timeBase={num:1n,den:BigInt(sampleRate)};
  let fill=0,emitted=0n,received=0n;
  const packet=(duration:number,sideData?:readonly PacketSideData[]):MediaPacket=>{

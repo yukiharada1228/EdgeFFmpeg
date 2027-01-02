@@ -13,7 +13,7 @@ export interface WavCodedGeometry { readonly blockAlign: number; readonly frameS
   /** mp2 only: avctx->bit_rate, the packet count, the byte total of every packet and the muxed duration in samples. */
   readonly variable?: { readonly bitRate: bigint; readonly packets: bigint; readonly dataBytes: bigint; readonly durationSamples: bigint } }
 /** WAVE_FORMAT_MPEG (0x0050) carries mp2: variable-size packets, MPEG1WAVEFORMAT riff extradata and a fact chunk. */
-export type WavCodedCodec = 'adpcm_ima_wav' | 'adpcm_ms' | 'mp2';
+export type WavCodedCodec = 'adpcm_ima_wav' | 'adpcm_ms' | 'adpcm_yamaha' | 'mp2';
 export interface WavOutputFormat {
   readonly codec: WavPcmCodec;
   readonly channels: number;
@@ -23,7 +23,7 @@ export interface WavOutputFormat {
 }
 /** adpcm_ima_wav / adpcm_ms / mp2 output: block_align, frame_size (and MS extradata, mp2 totals) of the encoder. */
 export interface WavCodedOutputFormat extends Omit<WavOutputFormat, 'codec'> { readonly codec: WavCodedCodec; readonly coded: WavCodedGeometry }
-export const isWavCodedCodec=(codec:string):codec is WavCodedCodec=>codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='mp2';
+export const isWavCodedCodec=(codec:string):codec is WavCodedCodec=>codec==='adpcm_ima_wav'||codec==='adpcm_ms'||codec==='adpcm_yamaha'||codec==='mp2';
 type AnyWavOutputFormat = WavOutputFormat | WavCodedOutputFormat;
 export interface WavMuxOptions { readonly sampleCount: bigint; readonly metadataProfile?: ReferenceMetadataProfile; readonly bitexact?:boolean; readonly maxWriteBytes: number; readonly signal?: AbortSignal;
   /** Native fact count (maxpts - minpts + last_duration rescaled) when packet timestamps do not advance by exact sample counts; default the sample count. */
@@ -57,6 +57,13 @@ function codedGeometry(format: AnyWavOutputFormat): CodedLayout | null {
   if (!isWavCodedCodec(format.codec)) { if ((format as {coded?:unknown}).coded !== undefined) throw new WavError('invalid-data', 'PCM WAV output has no coded geometry'); return null; }
   if (format.codec === 'mp2') return mp2Geometry(format, (format as WavCodedOutputFormat).coded);
   const coded = (format as WavCodedOutputFormat).coded, ms = format.codec === 'adpcm_ms';
+  if (format.codec === 'adpcm_yamaha') {
+    // WAVE_FORMAT_YAMAHA_ADPCM (0x0020): av_get_bits_per_sample 4, block_align = block_size (power of two 32..8192),
+    // frame_size = block_size * 2 / channels, no riff extradata (cbSize 0) and bytespersec = bit_rate / 8 with the encoder's
+    // default 128000 bit_rate (adpcm_encode_init sets none).
+    if (!coded || coded.variable !== undefined || coded.extradata !== undefined || !Number.isSafeInteger(coded.blockAlign) || coded.blockAlign < 32 || coded.blockAlign > 8192 || (coded.blockAlign & (coded.blockAlign - 1)) || (format.channels !== 1 && format.channels !== 2) || coded.frameSize !== coded.blockAlign * 2 / format.channels) throw new WavError('invalid-data', 'Invalid adpcm_yamaha WAV geometry');
+    return { blockAlign: coded.blockAlign, frameSize: coded.frameSize, tag: 0x20, riffExtradata: new Uint8Array(0), bits: 4, byteRate: 16000 };
+  }
   if (coded?.variable !== undefined) throw new WavError('invalid-data', `Invalid ${format.codec} WAV geometry`);
   // Scoped to the encoders' geometry: power-of-two block_align 32..8192 and frame_size, IMA (block_align - 4 * channels) * 2 / channels + 1,
   // MS (block_align - 7 * channels) * 2 / channels + 2 (av_get_audio_frame_duration2 gives the same value).
@@ -154,7 +161,7 @@ function checkVariablePacket(packet:MediaPacket,index:bigint,variable:NonNullabl
   const matches=(value:bigint|null,expected:bigint):boolean=>value!==null&&value*time.num*BigInt(sampleRate)===expected*time.den;
   if(index>=variable.packets||packet.streamIndex!==0||time.num<=0n||time.den<=0n||!matches(packet.pts,start)||!matches(packet.dts,start)||!matches(packet.duration,duration))throw new WavError('invalid-data','Discontinuous or invalid mp2 packets');
 }
-/** Finite PCM (or adpcm_ima_wav / adpcm_ms / mp2) WAV mux. Owns the supplied output transaction and aborts it on any failure.
+/** Finite PCM (or adpcm_ima_wav / adpcm_ms / adpcm_yamaha / mp2) WAV mux. Owns the supplied output transaction and aborts it on any failure.
  * Input must be a single contiguous stream starting at sample zero. No input packets are retained.
  */
 export async function muxWav(output: WriteHandle, format: AnyWavOutputFormat, packets: AsyncIterable<MediaPacket>, options: WavMuxOptions): Promise<void> {

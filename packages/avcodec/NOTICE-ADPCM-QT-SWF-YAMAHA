@@ -1,0 +1,34 @@
+Scoped ADPCM IMA QuickTime (adpcm_ima_qt), ADPCM Shockwave Flash (adpcm_swf) and ADPCM Yamaha (adpcm_yamaha)
+decoders and encoders, and their MOV, AIFF-C, FLV and WAV integration
+
+src/adpcm-qt-swf-yamaha.ts adapts the pinned FFmpeg 9.0.2 ADPCM_IMA_QT, ADPCM_SWF and ADPCM_YAMAHA paths of
+libavcodec/adpcm.c (adpcm_decode_init's channel limits, get_nb_samples, ff_adpcm_ima_qt_expand_nibble with the
+block-header predictor rule, adpcm_yamaha_expand_nibble, adpcm_swf_decode and the adpcm_decode_frame cases with
+their consumed-byte results) and libavcodec/adpcmenc.c (adpcm_encode_init geometry and the power-of-two block_size
+check, adpcm_ima_qt_compress_sample, adpcm_ima_compress_sample, adpcm_yamaha_compress_sample and the non-trellis
+adpcm_encode_frame cases). src/adpcm-tables.ts holds the ff_adpcm_step_table, ff_adpcm_index_table,
+ff_adpcm_yamaha_difflookup and ff_adpcm_yamaha_indexscale tables of libavcodec/adpcm_data.c and adpcm.c's
+swf_index_tables; the adpcm_ima_wav encoder and decoder share them. The trellis search (-trellis 1 to 16) is not
+ported; adpcm_encode_init's "invalid trellis size" check is.
+
+The encode framing (../avformat/src/ima-wav-encode-packets.ts: encode.c pad_last_frame and the skip-samples side
+data) and the -block_size parsing are shared with the adpcm_ima_wav and adpcm_ms encoders. The WAV tag 0x20 header
+written by ../containers/src/wav-mux.ts follows libavformat/riffenc.c (ff_put_wav_header) and wavenc.c, its reading
+and packet grouping in ../containers/src/wav.ts and ../avformat/src/adpcm-decode.ts follow riffdec.c, wavdec.c and
+pcm.c (ff_pcm_default_packet_size); the AIFF-C 'ima4' writer and reader in ../containers/src/aiff.ts follow
+libavformat/aiffenc.c and aiffdec.c; the FLV codec id 1 tags in ../containers/src/flv/ follow libavformat/flvenc.c
+(get_audio_flags) and flvdec.c, with mux.c guess_pkt_duration; the MOV 'ima4' sample entry in
+../containers/src/mp4/mov-variant.ts follows libavformat/movenc.c (mov_init's audio_vbr rule, mov_write_audio_tag)
+and its reading follows mov.c (the per-sample mov_build_index branch).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c)2001-2003 The FFmpeg project (adpcm.c, adpcmenc.c, first versions by Francois Revol; adpcm_data.c);
+(c)2000 Fabrice Bellard (riffenc.c, riffdec.c); (c)2001,2002 Fabrice Bellard, (c)2012 Paul B Mahol, (c)2013 Daniel
+Verkamp, (c)2014 Georg Lippitsch (wavenc.c); (c)2001,2002 Fabrice Bellard, (c)2009 Daniel Verkamp (wavdec.c);
+(c)2006 Patrick Guimond (aiffenc.c, aiffdec.c); (c)2003 The FFmpeg Project (flvenc.c, flvdec.c); (c)2001 Fabrice
+Bellard, (c)2009 Baptiste Coudurier (mov.c); (c)2003 Thomas Raivio, (c)2004 Gildas Bazin, (c)2009 Baptiste
+Coudurier (movenc.c); (c)2003 Fabrice Bellard (pcm.c).
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+FFmpeg is only a development reference and is not executed or linked into this TypeScript codec. The original
+source and full notices remain in the pinned upstream submodule. This is a scoped TypeScript adaptation, not the
+complete ADPCM decoder or encoder family.

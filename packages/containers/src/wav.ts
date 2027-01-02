@@ -15,12 +15,18 @@ export interface WavInfo {
   readonly imaWav?:ImaWavStreamInfo;
   /** WAVE_FORMAT_ADPCM (tag 2) mono/stereo input: block geometry and the advisory fact count. */
   readonly adpcmMs?:AdpcmMsStreamInfo;
+  readonly adpcmYamaha?:AdpcmYamahaStreamInfo;
   /** Present (true) when native wavdec would export global metadata beyond the software tag: a LIST/INFO entry other
    * than ISFT or a zero-code entry, another LIST type, or any chunk besides fmt/fact/data/JUNK/PAD/LIST (bext, id3, ...). */
   readonly tags?: true;
   /** Set together with tags, for the registry rule that refuses tagged inputs for muxers without dropsMetadata (see infoExportsTags). */
   readonly metadata?: boolean;
 }
+/** WAVE_FORMAT_YAMAHA_ADPCM (tag 0x20, 4 bits) mono/stereo input: wavdec's packet grouping and the advisory fact count.
+ * av_get_exact_bits_per_sample is 4, so wavdec's duration is always data_size * 8 / (channels * 4). */
+export interface AdpcmYamahaStreamInfo {readonly byteRate:number;readonly factSamples:bigint|null;readonly hasMetadata:boolean;
+ /** ff_pcm_default_packet_size: block_align << av_log2(clip(4 * sample_rate * channels / 8 / block_align / 10, 1, ...)). */
+ readonly packetBytes:number}
 /** ADPCM_MS block geometry: get_nb_samples' (block_align - 6 * channels) * 2 / channels samples per whole block. */
 export interface AdpcmMsStreamInfo {
  readonly blockSamples:number;readonly decodedSamples:bigint;
@@ -69,7 +75,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
   if (riffLength === 0xffffffff) throw new WavError('unsupported', 'Streaming WAV with unknown size is not yet supported');
   const end = BigInt(riffLength) + 8n;
   if (end < 12n || end > input.size) throw new WavError('invalid-data', 'Invalid RIFF size');
-  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav' | 'adpcmMs'> | undefined;
+  let format: Omit<WavInfo, 'dataOffset' | 'dataBytes' | 'durationSamples' | 'imaWav' | 'adpcmMs' | 'adpcmYamaha'> | undefined;
   let data: { offset: bigint; bytes: bigint } | undefined;
   let hasMetadata=false,tags=false;
   // wavdec reads LIST/INFO through ff_read_riff_info into s->metadata. An INFO list holding only ISFT (the "encoder" tag
@@ -88,7 +94,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     }
     return false;
   };
-  let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null,msAdpcm=false;
+  let imaBits:2|3|4|5|undefined,imaByteRate=0,factSamples:bigint|null=null,msAdpcm=false,yamaha=false;
   let offset = 12n, chunks = 0;
   while (offset < end) {
     if (++chunks > maxChunks) throw new WavError('resource-limit', 'WAV chunk count exceeds limit');
@@ -117,13 +123,18 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
         const declaredMask = view.getUint32(20, true);
         channelMask = declaredMask.toString(2).replaceAll('0', '').length === channels ? declaredMask : null;
       }
-      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : tag===17?[2,3,4,5]:tag===2?[4]:[];
+      const supported = tag === 1 ? [8, 16, 24, 32] : tag === 3 ? [32, 64] : tag === 6 || tag === 7 ? [8] : tag===17?[2,3,4,5]:tag===2||tag===0x20?[4]:[];
       if (!supported.includes(bitsPerSample)) throw new WavError('unsupported', `Unsupported WAV encoding: ${tag}/${bitsPerSample}`);
       if(tag===2){
         // ADPCM_MS: the decoder takes up to six channels (planar above two); this port decodes mono and stereo blocks.
         if(channels<1||channels>2)throw new WavError('unsupported',`ADPCM MS WAV with ${channels} channels is not yet supported`);
         if(!sampleRate||sampleRate>2147483647||blockAlign<7*channels)throw new WavError('invalid-data','Invalid ADPCM MS WAV dimensions or block alignment');
         msAdpcm=true;imaByteRate=byteRate;format={codec:'adpcm_ms',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
+      }else if(tag===0x20){
+        // ADPCM_YAMAHA: adpcm_decode_init takes one or two channels ("Invalid number of channels" otherwise).
+        if(channels<1||channels>2)throw new WavError('unsupported',`ADPCM Yamaha WAV with ${channels} channels is not supported`);
+        if(!sampleRate||sampleRate>2147483647||blockAlign<1)throw new WavError('invalid-data','Invalid ADPCM Yamaha WAV dimensions or block alignment');
+        yamaha=true;imaByteRate=byteRate;format={codec:'adpcm_yamaha',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
       }else if(tag===17){
         if(channels<1||channels>2||!sampleRate||sampleRate>2147483647||blockAlign<4*channels)throw new WavError('invalid-data','Invalid IMA WAV dimensions or block alignment');
         imaBits=bitsPerSample as 2|3|4|5;imaByteRate=byteRate;format={codec:'adpcm_ima_wav',channels,sampleRate,bitsPerSample,blockAlign,channelMask};
@@ -144,8 +155,13 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     offset = next;
   }
   if (!format || !data) throw new WavError('invalid-data', 'Missing WAV format or data');
-  if (imaBits===undefined&&!msAdpcm&&data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
-  let durationSamples=data.bytes/BigInt(format.blockAlign),imaWav:ImaWavStreamInfo|undefined,adpcmMs:AdpcmMsStreamInfo|undefined;
+  if (imaBits===undefined&&!msAdpcm&&!yamaha&&data.bytes % BigInt(format.blockAlign) !== 0n) throw new WavError('invalid-data', 'Incomplete PCM sample frame');
+  let durationSamples=data.bytes/BigInt(format.blockAlign),imaWav:ImaWavStreamInfo|undefined,adpcmMs:AdpcmMsStreamInfo|undefined,adpcmYamaha:AdpcmYamahaStreamInfo|undefined;
+  if(yamaha){
+    durationSamples=data.bytes*8n/BigInt(format.channels*4);
+    const blocks=Math.max(1,Math.min(Math.trunc(2147483647/format.blockAlign),Math.trunc(4*format.sampleRate*format.channels/8/format.blockAlign/10)));
+    adpcmYamaha=Object.freeze({byteRate:imaByteRate,factSamples,hasMetadata,packetBytes:format.blockAlign*2**Math.floor(Math.log2(blocks))});
+  }
   if(imaBits!==undefined||msAdpcm){
     const coded={channels:format.channels,...(imaBits!==undefined?{imaWav:{bitsPerCode:imaBits} as ImaWavStreamInfo}:{adpcmMs:{} as AdpcmMsStreamInfo})};
     const blockSamples=wavAdpcmBlockSamples(coded,format.blockAlign);
@@ -160,7 +176,7 @@ export async function openWav(input: ReadHandle, options: WavOptions): Promise<W
     if(imaBits!==undefined)imaWav=Object.freeze({bitsPerCode:imaBits,blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
     else adpcmMs=Object.freeze({blockSamples,decodedSamples,byteRate:imaByteRate,factSamples,hasMetadata});
   }
-  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(adpcmMs?{adpcmMs}:{}),...(tags?{tags:true as const,metadata:true}:{}) });
+  const info: WavInfo = Object.freeze({ ...format, dataOffset: data.offset, dataBytes: data.bytes, durationSamples,...(imaWav?{imaWav}:{}),...(adpcmMs?{adpcmMs}:{}),...(adpcmYamaha?{adpcmYamaha}:{}),...(tags?{tags:true as const,metadata:true}:{}) });
   const timeBase = Object.freeze({ num: 1n, den: BigInt(info.sampleRate) });
   return Object.freeze({
     info,
