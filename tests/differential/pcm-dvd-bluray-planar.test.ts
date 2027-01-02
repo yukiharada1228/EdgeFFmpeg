@@ -148,6 +148,23 @@ it('muxes pcm_dvd into the program stream muxers like Native, alone and beside M
  await refused(wide,['-i',wav('stereo','pcm_u8',48000,2000),'-c:a','pcm_dvd','-f','vob'],'u8.vob',/pcm_dvd encoding of pcm_u8 WAV input is not implemented/);
  await refused(wide,['-i',s16,'-c:a','pcm_dvd','-b:a','128k','-f','vob'],'bitrate.vob',/-b:a with the pcm_dvd encoder/);
 },900000);
+it('demuxes and decodes Native-muxed pcm_dvd program streams like Native',async()=>{
+ let compared=0;
+ const video=made('in.yuv',['-f','lavfi','-i','mandelbrot=size=96x64:rate=25','-frames:v','20','-pix_fmt','yuv420p','-f','rawvideo']);
+ for(const format of ['vob','dvd','mpeg','svcd','vcd'])for(const [layout,source,rate,samples] of [['stereo','pcm_s16le',48000,24000],['mono','pcm_s24le',48000,9001],['5.1','pcm_s16le',48000,20000],['7.1','pcm_s24le',48000,20000],['stereo','pcm_s24le',96000,30000],['stereo','pcm_s32le',48000,171],['mono','pcm_s16le',96000,30001]] as const){
+  const name=made(`src-${format}-${layout}-${source}-${rate}-${samples}.${format==='mpeg'?'mpg':format}`,['-i',join(root,wav(layout,source,rate,samples)),'-c:a','pcm_dvd','-f',format]);
+  await compare(wide,['-i',name,'-f','framemd5'],`dec-${name}.md5`);
+  await compare(wide,['-i',name],`dec-${name}.wav`);
+  compared+=2;
+ }
+ const big=made('src-big.vob',['-i',join(root,wav('stereo','pcm_s24le',48000,48000)),'-c:a','pcm_dvd','-packetsize','8192','-f','vob']);
+ for(const [args,name] of [[['-i',big,'-f','framecrc'],'big.crc'],[['-f','mpeg','-i',big,'-f','framemd5'],'declared.md5'],[['-i',big,'-c:a','pcm_s24le','-f','framemd5'],'s24.md5'],[['-i',big,'-map','0:a','-f','s32le'],'big.raw'],[['-i',big],'big.aiff'],[['-cpuflags','0','-i',big,'-c:a','pcm_f32le','-f','framecrc'],'f32.crc']] as const){await compare(wide,args,name);compared++;}
+ expect(compared).toBe(76);
+ const withVideo=made('src-video.dvd',['-f','rawvideo','-pixel_format','yuv420p','-video_size','96x64','-i',join(root,video),'-i',join(root,wav('stereo','pcm_s16le',48000,48000)),'-c:v','mpeg2video','-c:a','pcm_dvd','-threads','1']);
+ await refused(wide,['-i',withVideo,'-map','0:a','-f','framemd5'],'video.md5',/mpeg2video stream .* is not implemented: only pcm_dvd audio is decoded/);
+ await refused(wide,['-i',big,'-af','volume=0.5','-f','framemd5'],'filter.md5',/-af with decoded MPEG program stream pcm_dvd audio is not implemented/);
+ await refused(wide,['-i',big,'-t','0.1','-f','framemd5'],'trim.md5',/-t with decoded MPEG program stream pcm_dvd audio is not implemented/);
+},900000);
 it('muxes pcm_bluray into MPEG-TS and M2TS like Native and decodes it back',async()=>{
  let compared=0;
  const cases:readonly (readonly [string,string,number,number])[]=[['stereo','pcm_s16le',48000,24000],['mono','pcm_s16le',48000,4801],['stereo','pcm_s24le',48000,24001],['3.0(back)','pcm_s24le',96000,9000],['5.1','pcm_s16le',48000,20000],['5.1(side)','pcm_s24le',48000,20000],['7.0','pcm_s16le',48000,20000],['7.1','pcm_s24le',48000,20000],['7.1','pcm_s16le',192000,30000],['quad','pcm_s16le',48000,9000],['stereo','pcm_s32le',48000,9000]];
@@ -195,12 +212,14 @@ it('runs through the Node CLI launcher like Native',()=>{
  const cli=mkdtempSync(join(root,'cli-'));
  const run0=spawnSync(native,['-v','error','-y','-f','lavfi','-i','sine=sample_rate=48000:duration=0.6','-ac','2','-c:a','pcm_s24le',join(cli,'in.wav')]);expect(run0.status).toBe(0);
  const bd=spawnSync(native,['-v','error','-y','-i',join(cli,'in.wav'),'-c:a','pcm_bluray',join(cli,'in.m2ts')]);expect(bd.status).toBe(0);
+ const vob=spawnSync(native,['-v','error','-y','-i',join(cli,'in.wav'),'-c:a','pcm_dvd','-f','vob',join(cli,'in.vob')]);expect(vob.status).toBe(0);
  const commands:readonly (readonly string[])[]=[
   ['-i','in.wav','-c:a','pcm_dvd','-f','vob','out.vob'],
   ['-i','in.wav','-c:a','pcm_bluray','out.m2ts'],
   ['-i','in.wav','-c:a','pcm_s24le_planar','-f','framemd5','out.md5'],
   ['-i','in.m2ts','-f','framemd5','dec.md5'],
   ['-c:a','pcm_s24le_planar','-i','in.wav','out.wav'],
+  ['-i','in.vob','-f','framemd5','dec-vob.md5'],
  ];
  let index=0;
  for(const command of commands){

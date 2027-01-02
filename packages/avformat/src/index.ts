@@ -92,6 +92,7 @@ import {executeAlacMp4Decode} from './alac-decode.js';
 import {alacEncodeRequested,executeAlacEncode} from './alac-encode.js';
 import {ac3EncodeRequested,executeAc3Encode} from './ac3-encode.js';
 import {executePcmBlurayEncode,pcmBlurayEncodeRequested} from './pcm-bluray-encode.js';
+import {executeMpegPsPcmDvd,mpegPsPcmDvdCandidate} from './mpegps-pcm-dvd.js';
 import {attachMpegVideoOutput,prepareMpegVideoOutput} from './mpeg-video-output.js';
 import {h264RawOutputRequested,preflightH264RawOutput} from './h264-raw-output.js';
 import {executeSubtitle,subtitleRouteCandidate} from './subtitle-output.js';
@@ -212,6 +213,8 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(ac3EncodeRequested(command))return executeAc3Encode(command,context,numericProfile);
       // pcm_bluray encoding (-c:a pcm_bluray) of WAV input into the mpegts muxer (m2ts mode for .m2ts) owns its pipeline.
       if(pcmBlurayEncodeRequested(command))return executePcmBlurayEncode(command,context);
+      // pcm_dvd decoding of an MPEG program stream input (-f mpeg, or a probed .vob/.mpg/.dvd input) into a decoded-PCM output.
+      if(mpegPsPcmDvdCandidate(command)){const outputs=await executeMpegPsPcmDvd(command,context);if(outputs)return outputs;}
       // MPEG-1/2 video encoding (-c:v mpeg1video/mpeg2video, or the default video codec of the m1v, m2v and mpegts muxers) of a
       // lavfi video source or declared rawvideo input: the output is rewritten to rawvideo and the backend hands its frames to
       // the attached encoder session.

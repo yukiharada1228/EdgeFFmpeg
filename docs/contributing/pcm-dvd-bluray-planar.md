@@ -4,7 +4,8 @@ Three groups of PCM codecs from the pinned FFmpeg 9.0.2 are ported, with the con
 
 - **pcm_dvd** (DVD-Video LPCM, `libavcodec/pcm-dvd.c`, `pcm-dvdenc.c`): 16-bit and 24-bit encoding (20-bit decoding),
   1 to 8 channels, 48/96 kHz (the decoder also reads 44.1/32 kHz headers). Encoded into the MPEG program stream muxers
-  (private stream 1 substream 0xa0) and into the per-packet listing muxers.
+  (private stream 1 substream 0xa0) and into the per-packet listing muxers, and decoded from pcm_dvd program streams
+  through a scoped port of the mpeg demuxer.
 - **pcm_bluray** (Blu-ray LPCM, `libavcodec/pcm-bluray.c`, `pcm-blurayenc.c`): 16-bit and 24-bit, the ten Blu-ray
   channel layouts, 48/96/192 kHz. Encoded into the mpegts muxer (M2TS mode: stream type 0x80) and the listing muxers,
   and decoded from HDMV (M2TS) transport streams.
@@ -32,6 +33,7 @@ flowchart LR
   DVD & BD --> List[framecrc / framemd5 / framehash / md5 / hash / crc / streamhash / null]
   Chain -->|packed sibling codec| FC[framecrc.ts: per-packet channel regrouping] --> PL
   M2TS[M2TS input: HDMV program] --> TSD[mpegts-input-ts.ts: HDMV_types 0x80] --> BD --> Out[decoded PCM outputs]
+  VOB[program stream input] --> PSD[mpegps-input.ts: mpeg.c scoped] --> DVD --> Out
 ```
 
 ## pcm_dvd
@@ -58,8 +60,7 @@ The encoder has `AV_CODEC_CAP_SMALL_LAST_FRAME`: the last frame is sent as is, w
 `PcmDvdDecoder` ports `pcm_dvd_decode_frame`: the header is parsed again only when it changes (frame number bits
 ignored), bytes that do not complete a block are kept and prepended to the next packet's samples, and a header or
 block size change discards them (with the `block_size has changed` warning). A packet without a whole block fails
-like `ff_get_buffer` with no samples. 28-bit headers are `AVERROR_INVALIDDATA`. The decoder has no CLI route: this
-port has no MPEG program stream demuxer (`mpeg.c`), so program stream input is still refused.
+like `ff_get_buffer` with no samples. 28-bit headers are `AVERROR_INVALIDDATA`.
 
 ### Program stream muxing
 
@@ -73,6 +74,37 @@ The mux rate estimate reads `codecpar->bit_rate`.
 `mpegps-audio.ts` routes WAV input (pcm_s16le, pcm_s24le, pcm_s32le) with `-c:a pcm_dvd` into mpeg, vcd, vob, svcd and
 dvd, with `-packetsize`, `-muxrate` and `-preload`, and beside MPEG-1/2 video encoded from rawvideo
 (`mpeg-video-output.ts`).
+
+### Program stream demuxing and decoding
+
+`mpegps-input.ts` ports `libavformat/mpeg.c` for this use:
+
+- `mpegps_probe`, and the IMKH/Sofdec signatures of `mpegps_read_header` (both refused).
+- `find_next_start_code` within `MAX_SYNC_SIZE`; pack, system and padding packets; the program stream map parser
+  (a map is refused).
+- Private stream 2 with the Sofdec and DVD PCI/DSI detection: DVD navigation packets become a `dvd_nav_packet` data
+  stream.
+- MPEG-1 and MPEG-2 PES headers: stuffing, P-STD, PTS/DTS, PES extensions and extension-2 stream ids.
+- The private stream 1 substream byte (with the raw AC-3 test), the three sub-header bytes `mpegps_read_packet`
+  skips, and its pcm_dvd/MLP test on the third LPCM header byte. Packets keep the 3-byte LPCM header.
+
+`mpegps-pcm-dvd.ts` is the CLI route. It takes `-f mpeg`, or an undeclared `.vob`/`.mpg`/`.mpeg`/`.dvd`/`.svcd`/`.vcd`/
+`.ps`/`.m2p` input that `mpegps_probe` claims through `av_probe_input_buffer`'s window (2 KiB doubling; above
+`AVPROBE_SCORE_RETRY`, or above 0 once the window holds the whole file or reaches 1 MiB). The output is raw PCM, WAV,
+AIFF, AU, framecrc or framemd5:
+
+- The stream's first pts is `start_time`; the CLI's `ts_offset` is `-start_time` through `AV_TIME_BASE`.
+- A PES packet without a PTS (the last one, whose samples belong to an encoder packet started earlier) gets
+  `compute_pkt_fields`' `cur_dts`: `av_add_stable` of the previous pts and its PCM_DVD duration,
+  `2 * ((size - 3) / ((bps * 2 / 8) * channels))` samples. The first packet is read before the decoder sets
+  `bits_per_coded_sample`, so it leaves `cur_dts` unset.
+- Each packet is decoded into one frame (with the leftover bytes of the previous one). For framecrc and framemd5 the
+  frame timestamps go through `audio_ts_process` (`AudioFrameClock`): the PES PTS marks the first encoder packet that
+  starts in it, so the listing shows Native's gaps. Other outputs take the samples in order.
+
+A first pass finds the refusals and the largest frame before any output. Refused: other elementary streams (video,
+MPEG audio, AC-3, DTS, MLP, subtitles), several pcm_dvd substreams, a header change or decoder warning, `-af`, `-ar`,
+`-ac`, time selection and stream copy.
 
 ## pcm_bluray
 
@@ -154,12 +186,15 @@ decoder.
   the back-to-side relabelling, 96/192 kHz, float input and the whole-stream hashes.
 - 38 program streams: five muxers × six layouts, depths and rates, named outputs, muxer options, and MPEG-2 video beside
   pcm_dvd. Also the bit-rate ceiling (exit 234) and 4 refusals.
+- 76 decodes of Native-muxed vob/dvd/mpeg/svcd/vcd files (seven layout, depth, rate and length cases, 8 KiB packets)
+  to framemd5, framecrc, WAV, AIFF, raw and converted PCM, and 3 refusals.
 - 65 transport-stream cases:
   - 27 transport streams (TS and M2TS over 11 layout, depth and rate cases, and `-mpegts_m2ts_mode`).
   - 38 decodes of Native-muxed M2TS files to framecrc, framemd5, WAV, AIFF and raw PCM, with conversions.
   - 3 refusals.
-- Refusal checks and 5 Node CLI launcher runs.
+- Refusal checks and 6 Node CLI launcher runs.
 
 `tests/unit/pcm-dvd-bluray-planar.test.ts` checks the codecs against independent restatements of the LPCM layouts, the
 channel tables and the planar byte order. It also checks round trips, block reassembly, header parsing and errors,
-the frame_size regrouping and padding, the LPCM program stream sub-header, and the M2TS packet structure.
+the frame_size regrouping and padding, the LPCM program stream sub-header, the M2TS packet structure, `mpegps_probe`
+scores and the demuxed LPCM substream of vob, dvd and mpeg files.

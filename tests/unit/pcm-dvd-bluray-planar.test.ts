@@ -6,6 +6,9 @@ import {lpcmNegotiatedLayout,lpcmPackets,lpcmStreamTotals,planLpcmEncoder} from 
 import {MpegPsMuxer,MpegPsMuxError,MPEG_PS_NOPTS} from '../../packages/avformat/src/mpegps-mux.js';
 import {MpegTsMuxer} from '../../packages/avformat/src/mpegts-mux.js';
 import {muxFrameCrc} from '@edge-ffmpeg/containers';
+import {MpegPsInput,mpegPsProbe} from '../../packages/avformat/src/mpegps-input.js';
+import {mpegPsPcmDvdCandidate} from '../../packages/avformat/src/mpegps-pcm-dvd.js';
+import {parseArgv} from '@edge-ffmpeg/cli';
 import type {WriteHandle} from '@edge-ffmpeg/core';
 
 // ---- Independent naive restatements of the DVD-Video and Blu-ray LPCM layouts and of planar PCM. ----
@@ -234,5 +237,44 @@ describe('LPCM encode framing and muxing',()=>{
  it('names the private data fallback outside m2ts mode',()=>{
   const muxer=new MpegTsMuxer([{kind:'audio',codec:'pcm_bluray',extradata:null,sampleRate:48000,language:null}],{maxDelay:700000n,maxPendingBytes:1<<20});
   expect(muxer.warnings).toContain('Stream 0, codec pcm_bluray, is muxed as a private data stream and may not be recognized upon reading.');
+ });
+});
+describe('MPEG program stream demuxing of pcm_dvd',()=>{
+ const muxed=(format:'vob'|'dvd'|'mpeg',packets:number)=>{
+  const g=pcmDvdEncoderGeometry('s16',2,48000),muxer=new MpegPsMuxer(format,[{kind:'audio',codec:'pcm_dvd',bitRate:g.bitRate,cpb:null,sampleRate:48000,channels:2,bitsPerCodedSample:16}],{maxDelay:700000,maxPendingBytes:1<<24});
+  const payloads:Uint8Array[]=[];
+  for(let i=0;i<packets;i++){const packet=encodePcmDvdFrame(g,Int16Array.from(samples(g.frameSize*2,16,i+1)),g.frameSize);payloads.push(packet.subarray(3));muxer.writePacket(0,packet,BigInt(i*941),BigInt(i*941),true);}
+  muxer.end();
+  return {data:muxer.take(),payload:Uint8Array.from(payloads.flatMap(part=>[...part]))};
+ };
+ const handle=(data:Uint8Array)=>({size:BigInt(data.length),readAt:async(offset:bigint,length:number)=>data.slice(Number(offset),Number(offset)+length)});
+ it('scores program streams as mpegps_probe does',()=>{
+  const {data}=muxed('vob',12);
+  expect(mpegPsProbe(data.subarray(0,2048))).toBe(25);
+  expect(mpegPsProbe(data.subarray(0,4096))).toBe(26);
+  expect(mpegPsProbe(data)).toBe(52);
+  expect(mpegPsProbe(new Uint8Array(4096))).toBe(0);
+ });
+ it('reads the LPCM substream back: payloads with the 3-byte header, the PTS of the PES packets, DVD navigation packets as data',async()=>{
+  for(const format of ['vob','dvd','mpeg'] as const){
+   const {data,payload}=muxed(format,12);
+   const input=await MpegPsInput.open(handle(data),{maxReadBytes:1000,maxPacketBytes:65536,signal:new AbortController().signal});
+   const audio:number[]=[];let packets=0,nav=0,withPts=0;
+   for(let packet=await input.readPacket();packet;packet=await input.readPacket()){
+    if(packet.codec==='dvd_nav_packet'){nav++;expect(packet.kind).toBe('data');continue;}
+    expect(packet.codec).toBe('pcm_dvd');expect(packet.id).toBe(0xa0);
+    expect([...packet.data.subarray(0,3)]).toEqual([0x0c,0x01,0x80]);
+    audio.push(...packet.data.subarray(3));packets++;if(packet.pts!==null)withPts++;
+   }
+   expect(audio,format).toEqual([...payload]);
+   expect(packets).toBeGreaterThan(10);expect(withPts).toBeGreaterThanOrEqual(packets-1);
+   expect(nav).toBe(format==='dvd'?2:0);
+  }
+ });
+ it('claims -f mpeg and program stream names into decoded-PCM outputs only',()=>{
+  expect(mpegPsPcmDvdCandidate(parseArgv(['-f','mpeg','-i','/a.bin','-f','framemd5','/o']))).toBe('declared');
+  expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.vob','/o.wav']))).toBe('named');
+  expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.vob','-c','copy','/o.ts']))).toBeNull();
+  expect(mpegPsPcmDvdCandidate(parseArgv(['-i','/a.wav','/o.wav']))).toBeNull();
  });
 });
