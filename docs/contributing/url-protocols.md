@@ -26,7 +26,7 @@ Inputs declared `-f lavfi` are never treated as URLs, since the graph is not a f
 - The option string `subfile,<sep>key<sep>value<sep>...<sep><sep>:url` works with any separator character.
 - Pairs are read until an empty key. A repeated key overrides the earlier one.
 - The text that remains is glued to `subfile` and then `subfile:` is stripped. So `subfile,,start,1,end,2,,/x` names the file `subfile/x`.
-- `-start` and `-end` before `-i` are applied after the URL options, in command-line order, as `av_opt_set_dict` does.
+- `-start` and `-end` before `-i` are applied after the URL options, as `av_opt_set_dict` walks the dictionary that fftools' `av_dict_set` builds. A repeated key keeps only its last value (`-start -1 -start 0` succeeds), and the key set last is applied last (`-end -3 -start -2 -end 3` reports the `start` error).
 - `end 0` means the end of the input. `end <= start` fails with `end before start`.
 - The inner URL inherits the whitelist, which defaults to `file`. So `subfile:concat:...` fails with Native's whitelist error, but a subfile inside `concat:` may read `concat:`.
 - Values must be plain decimal integers.
@@ -60,7 +60,7 @@ For each failure below, the diagnostics hold Native's log lines without the `[ct
 | `Impossible to open the '<p>' protocol for writing` (data, concat, subfile as outputs) | 251 |
 | `Protocol not found` (unknown scheme inside concat/subfile) | 8 |
 | `Key '<k>' not found.` / `Error parsing options string <opts>` | 234 |
-| `Value -N.000000 for parameter '<k>' out of range [0 - 9.22337e+18]` in the URL | 234 |
+| `Value -N.000000 for parameter '<k>' out of range [0 - 9.22337e+18]` in the URL (N is the `%f` of the value's double, so values beyond 2^53 round) | 234 |
 | The same value given with `-start`/`-end`, plus `Error setting option <k> to value <v>.` | 222 |
 | `end before start` | 234 |
 | `file,<opts>` (the file protocol rejects option strings) | 234 |

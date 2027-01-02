@@ -1255,7 +1255,7 @@ export const createWavBackend = createMediaBackend;
 export { planPcmMemory } from './memory-plan.js';
 export type { PcmMemoryRequest, PcmMemoryPlan } from './memory-plan.js';
 
-export {withUrlProtocols,resolveUrlProtocols,avBase64Decode,dataUriPayload,parseSubfileUrl,ProtocolOpenFailure,ProtocolRefusal,DATA_URI_MAX_BYTES,MD5_OUTPUT_MUXERS} from './url-protocols.js';
+export {withUrlProtocols,resolveUrlProtocols,avBase64Decode,dataUriPayload,parseSubfileUrl,collapseDictionary,ProtocolOpenFailure,ProtocolRefusal,DATA_URI_MAX_BYTES,MD5_OUTPUT_MUXERS} from './url-protocols.js';
 export type {ProtocolResolution,SubfileUrl,SubfileDictionary,ProtocolStatus} from './url-protocols.js';
 export {OutputGroupError} from './output-group.js';
 export type {OutputEffect,OutputStatus} from './output-group.js';

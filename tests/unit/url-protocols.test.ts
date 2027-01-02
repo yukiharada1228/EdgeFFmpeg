@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {ExecutionError,InputNotFoundError} from '@edge-ffmpeg/core';
 import type {BackendContext,ExecutionBackend,ReadHandle,VirtualFileSystem,WriteHandle} from '@edge-ffmpeg/core';
 import {parseArgv} from '@edge-ffmpeg/cli';
-import {avBase64Decode,dataUriPayload,parseSubfileUrl,resolveUrlProtocols,withUrlProtocols,ProtocolOpenFailure,ProtocolRefusal,DATA_URI_MAX_BYTES,MD5_OUTPUT_MUXERS} from '@edge-ffmpeg/avformat';
+import {avBase64Decode,dataUriPayload,parseSubfileUrl,collapseDictionary,resolveUrlProtocols,withUrlProtocols,ProtocolOpenFailure,ProtocolRefusal,DATA_URI_MAX_BYTES,MD5_OUTPUT_MUXERS} from '@edge-ffmpeg/avformat';
 
 /** Deterministic LCG. */
 const random=(seed:number)=>{let state=seed>>>0;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};};
@@ -83,7 +83,7 @@ function naiveSubfile(url:string):{start:bigint;end:bigint;filename:string}|{err
  for(let i=0;i+2<fields.length&&fields[i]!=='';i+=2){
   const name=fields[i]!,value=fields[i+1]!;
   if(name!=='start'&&name!=='end')return {error:`Key '${name}' not found.|Error parsing options string ${options}`};
-  if(BigInt(value)<0n)return {error:`Value ${BigInt(value)}.000000 for parameter '${name}' out of range [0 - 9.22337e+18]|Error parsing options string ${options}`};
+  if(BigInt(value)<0n)return {error:`Value ${BigInt(Number(value))}.000000 for parameter '${name}' out of range [0 - 9.22337e+18]|Error parsing options string ${options}`};
   if(name==='start')start=BigInt(value);else end=BigInt(value);
   consumed=i+2;
  }
@@ -109,6 +109,26 @@ it('parses the subfile option string like url_alloc_for_protocol, for any separa
  expect(parseSubfileUrl('subfile:/a')).toEqual({start:0n,end:0n,filename:'subfile:/a'});
  expect(()=>parseSubfileUrl('subfile,,start,1e3,,:/a')).toThrow(ProtocolRefusal);
  expect(()=>parseSubfileUrl(`subfile,,start,${(1n<<53n)+1n},,:/a`)).toThrow(ProtocolRefusal);
+});
+
+/** Independent restatement of the start/end dictionary that repeated av_dict_set calls (no flags) leave, as seen by
+ * av_opt_set_dict: each key once, ordered by its last assignment, holding its last value. */
+function naiveDictionary(entries:readonly (readonly ['start'|'end',string])[]):(readonly ['start'|'end',string])[]{
+ const last=new Map<'start'|'end',{value:string;at:number}>();
+ entries.forEach(([key,value],at)=>last.set(key,{value,at}));
+ return [...last].sort((x,y)=>x[1].at-y[1].at).map(([key,{value}])=>[key,value] as const);
+}
+it('collapses repeated -start/-end like av_dict_set before av_opt_set_dict',()=>{
+ const next=random(23);
+ for(let trial=0;trial<3000;trial++){
+  const entries=Array.from({length:Math.floor(next()*7)},()=>[next()<0.5?'start':'end',String(Math.floor(next()*21)-10)] as const);
+  expect(collapseDictionary(entries),JSON.stringify(entries)).toEqual(naiveDictionary(entries));
+ }
+ expect(collapseDictionary([['end','-3'],['start','-2'],['end','3']])).toEqual([['start','-2'],['end','3']]);
+ expect(()=>parseSubfileUrl('subfile,,start,-9007199254740993,,:/a')).toThrow(ProtocolOpenFailure);
+ let log:readonly string[]=[];
+ try{parseSubfileUrl('subfile,,end,-12345678901234567890,,:/a');}catch(error){log=(error as ProtocolOpenFailure).log;}
+ expect(log[0]).toBe("Value -12345678901234567168.000000 for parameter 'end' out of range [0 - 9.22337e+18]");
 });
 
 /** A memory VFS whose reads return at most `chunk` bytes, with collected writes. */

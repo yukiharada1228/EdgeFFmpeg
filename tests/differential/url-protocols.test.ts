@@ -137,6 +137,9 @@ it('reads embedded WAV, MP3 and MP4 files through subfile URL options and -start
   ['wav-url',[],p=>`subfile,,start,${a[0]},end,${a[1]},,:${p('pack.bin')}`,[...wavOutputs]],
   ['wav-dict',['-start',String(a[0]),'-end',String(a[1])],p=>`subfile:${p('pack.bin')}`,[...wavOutputs]],
   ['wav-dict-overrides-url',['-start',String(a[0]),'-end',String(a[1])],p=>`subfile,,start,0,end,10,,:${p('pack.bin')}`,[...wavOutputs]],
+  // fftools collapses repeated -start/-end into one dictionary entry per key: only the last value is ever checked.
+  ['wav-dict-repeated-fixes-negative',['-start','-1','-end','-5','-start',String(a[0]),'-end',String(a[1])],p=>`subfile:${p('pack.bin')}`,[...wavOutputs]],
+  ['wav-dict-repeated-zero',['-start','-1','-start','0'],p=>`subfile:${p('a.wav')}`,[...wavOutputs]],
   ['wav-repeated-key',[],p=>`subfile,,start,1,end,${a[1]},start,${a[0]},,:${p('pack.bin')}`,[...wavOutputs]],
   ['wav-signed',[],p=>`subfile,,start,+${a[0]},end,${a[1]},,:file:${p('pack.bin')}`,[...wavOutputs]],
   ['wav-whole',[],p=>`subfile:${p('c.wav')}`,[...wavOutputs]],
@@ -214,6 +217,14 @@ it('reproduces Native protocol open failures with the same log lines and statuse
   ['subfile-key',input(p=>`subfile,,foo,10,,:${p('a.wav')}`,234,p=>["Key 'foo' not found.",`Error parsing options string ,,foo,10,,:${p('a.wav')}`],EINVAL)],
   ['subfile-negative',input(p=>`subfile,,start,-1,,:${p('a.wav')}`,234,p=>["Value -1.000000 for parameter 'start' out of range [0 - 9.22337e+18]",`Error parsing options string ,,start,-1,,:${p('a.wav')}`],EINVAL)],
   ['subfile-dict-negative',input(p=>`subfile:${p('a.wav')}`,222,()=>["Value -7.000000 for parameter 'end' out of range [0 - 9.22337e+18]",'Error setting option end to value -7.'],'Result too large',['-end','-7'])],
+  // The last value per key, in dictionary order: the key set last is applied last, so start's error is the one reported.
+  ['subfile-dict-order-start',input(p=>`subfile:${p('a.wav')}`,222,()=>["Value -2.000000 for parameter 'start' out of range [0 - 9.22337e+18]",'Error setting option start to value -2.'],'Result too large',['-end','-3','-start','-2','-end','3'])],
+  ['subfile-dict-order-end',input(p=>`subfile:${p('a.wav')}`,222,()=>["Value -3.000000 for parameter 'end' out of range [0 - 9.22337e+18]",'Error setting option end to value -3.'],'Result too large',['-start','-2','-end','-3','-start','-4'])],
+  ['subfile-dict-last-negative',input(p=>`subfile:${p('a.wav')}`,222,()=>["Value -4.000000 for parameter 'start' out of range [0 - 9.22337e+18]",'Error setting option start to value -4.'],'Result too large',['-start','0','-start','-4'])],
+  // %f of the double strtod makes of the text, not the exact integer.
+  ['subfile-negative-beyond-2-53',input(p=>`subfile,,start,-9007199254740993,,:${p('a.wav')}`,234,p=>["Value -9007199254740992.000000 for parameter 'start' out of range [0 - 9.22337e+18]",`Error parsing options string ,,start,-9007199254740993,,:${p('a.wav')}`],EINVAL)],
+  ['subfile-negative-20-digits',input(p=>`subfile,,start,-12345678901234567890,,:${p('a.wav')}`,234,p=>["Value -12345678901234567168.000000 for parameter 'start' out of range [0 - 9.22337e+18]",`Error parsing options string ,,start,-12345678901234567890,,:${p('a.wav')}`],EINVAL)],
+  ['subfile-dict-negative-20-digits',input(p=>`subfile:${p('a.wav')}`,222,()=>["Value -12345678901234567168.000000 for parameter 'end' out of range [0 - 9.22337e+18]",'Error setting option end to value -12345678901234567890.'],'Result too large',['-end','-12345678901234567890'])],
   ['subfile-unterminated',input(p=>`subfile,,start,10,:${p('a.wav')}`,234,p=>[`Error parsing options string ,,start,10,:${p('a.wav')}`],EINVAL)],
   ['subfile-no-pairs',input(p=>`subfile,,:${p('a.wav')}`,234,p=>[`Error parsing options string ,,:${p('a.wav')}`],EINVAL)],
   ['subfile-nested-options',input(p=>`subfile,,,,:${p('a.wav')}`,234,p=>[`Error parsing options string ,:${p('a.wav')}`],EINVAL)],

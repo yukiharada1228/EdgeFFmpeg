@@ -115,12 +115,16 @@ function asciiPrefixFold(opt:Uint8Array,word:string):boolean{
 }
 
 // ---------------------------------------------------------------- subfile.c options
-/** A subfile AVOption value as set_string_number reads it. Only plain decimal integers are ported. */
+/**
+ * A subfile AVOption value as set_string_number reads it. Only plain decimal integers are ported. The out-of-range
+ * line prints the double strtod made of the text with %f: BigInt(Number(text)) is that double's exact decimal
+ * expansion (Number rounds to nearest like strtod), so -9007199254740993 prints as -9007199254740992.000000.
+ */
 function subfileNumber(name:string,value:string,form:'url'|'dict',urlOptions:string):bigint{
  if(!/^[+-]?\d{1,20}$/.test(value))refuse(`subfile: the ${name} value '${value}' is not a plain decimal integer (av_expr option values are not implemented)`);
  const number=BigInt(value);
  if(number<0n){
-  const line=`Value ${number}.000000 for parameter '${name}' out of range [0 - 9.22337e+18]`;
+  const line=`Value ${BigInt(Number(value))}.000000 for parameter '${name}' out of range [0 - 9.22337e+18]`;
   if(form==='url')fail('EINVAL',line,`Error parsing options string ${urlOptions}`);
   fail('ERANGE',line,`Error setting option ${name} to value ${value}.`);
  }
@@ -213,7 +217,8 @@ async function openFile(url:string,options:OpenOptions):Promise<Source>{
  }
  return Object.freeze({size:handle.size,readAt:handle.readAt.bind(handle),...(handle.probeRead?{probeRead:handle.probeRead.bind(handle)}:{})});
 }
-/** -start/-end given to the input: av_opt_set_dict on the subfile context, in command-line order. */
+/** -start/-end given to the input as the AVDictionary av_opt_set_dict walks on the subfile context: one entry per key
+ * holding its last value, in dictionary order (see collapseDictionary). */
 export type SubfileDictionary=readonly (readonly ['start'|'end',string])[];
 /**
  * ffurl_open_whitelist(url, AVIO_FLAG_READ, whitelist): the protocol, url_alloc_for_protocol's read check and option
@@ -280,6 +285,22 @@ export interface ProtocolResolution {
  /** Backend output paths as the caller sees them: md5: outputs become their digest file, or disappear (stdout). */
  mapOutputs(outputs:readonly string[]):string[];
 }
+/**
+ * fftools' av_dict_set of each -start/-end occurrence into the input's dictionary. av_dict_set on an existing key frees
+ * its entry, moves the dictionary's last entry into that slot and appends the new value at the end, so the dictionary
+ * keeps only the last value per key, and the key set last comes after the other one (the moved unrelated entries never
+ * reorder these two). av_opt_set_dict then applies exactly these entries in this order: an earlier invalid value that
+ * a later one replaces is never checked.
+ */
+export function collapseDictionary(entries:SubfileDictionary):SubfileDictionary{
+ const dict:(readonly ['start'|'end',string])[]=[];
+ for(const entry of entries){
+  const at=dict.findIndex(([key])=>key===entry[0]);
+  if(at>=0){const last=dict.pop()!;if(at<dict.length)dict[at]=last;}
+  dict.push(entry);
+ }
+ return dict;
+}
 /** The -start/-end dictionary of one input, and its other options. Forms with a stream specifier are refused. */
 function takeSubfileOptions(file:FileContext):{readonly dict:SubfileDictionary;readonly options:Option[]}{
  const dict:(readonly ['start'|'end',string])[]=[],options:Option[]=[];
@@ -289,7 +310,7 @@ function takeSubfileOptions(file:FileContext):{readonly dict:SubfileDictionary;r
   if(option.name!==base)refuse(`${option.name}: stream specifiers on the subfile protocol options are not implemented`);
   dict.push([base.slice(1) as 'start'|'end',option.value??'']);
  }
- return {dict,options};
+ return {dict:collapseDictionary(dict),options};
 }
 const failure=(error:unknown,output:string|null):unknown=>{
  if(error instanceof ProtocolRefusal)return new ExecutionError('unsupported-command',error.message);
