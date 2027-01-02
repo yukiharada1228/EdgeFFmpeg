@@ -237,6 +237,10 @@ The [mpeg4 (MPEG-4 Part 2) decoder and the m4v demuxer](docs/contributing/mpeg4-
 port mpeg4videodec.c with the H.263/mpegvideo decoding core (I/P/B-VOPs, 4MV, MPEG
 quantisation, packed B-frames, the Xvid IDCT) and decode raw m4v and MPEG-4 in AVI, MOV/MP4
 and Matroska to rawvideo, framecrc and framemd5 byte-exact with native.
+The [dvvideo decoder and the raw DV demuxer](docs/contributing/dv.md) port dvdec.c, dv.c,
+dv_profile.c and the 2-4-8 IDCT for every DV profile (DV25 NTSC 4:1:1 and PAL 4:2:0,
+DVCPRO25, DVCPRO50 and DVCPRO HD) and libavformat/dv.c with the embedded 16-bit and 12-bit
+PCM audio, and decode `.dv` files to rawvideo, framecrc and framemd5 byte-exact with native.
 The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md) port vp8.c,
 vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
 WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`

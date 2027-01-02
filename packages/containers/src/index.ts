@@ -209,3 +209,5 @@ export type {AsfMuxAudioStream,AsfMuxOptions,AsfMuxPacket,AsfMuxSummary} from '.
 export type {AsfInput,AsfOpenOptions,AsfHeader,AsfStreamHeader,AsfRational,AsfRawPacket,AsfCodec,AsfAudioCodec,AsfVideoCodec,AsfErrorCode} from './asf/index.js';
 export {probeWavFormatTag,openWmaWav,readWmaWavPackets,wmaPacketDuration,WmaWavError,WMA_FAMILY_TAGS} from './wma-wav.js';
 export type {WmaWavInfo,WmaWavOptions,WmaWavPacket} from './wma-wav.js';
+export {dvProbe,readDvHeader,DvDemuxer,DvDemuxError,dvExtractPack,dvExtractAudio,dvExtractAudioInfo,dvAudio12to16} from './dv/demux.js';
+export type {DvHeader,DvPacket,DvVideoPacket,DvAudioPacket,DvAudioInfo,DvDemuxOptions,DvDemuxErrorCode} from './dv/demux.js';
