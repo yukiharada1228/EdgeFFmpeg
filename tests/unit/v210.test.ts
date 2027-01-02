@@ -160,6 +160,22 @@ it('routes only packed 10-bit commands and refuses unscoped requests before open
   expect(result.exitCode,command).not.toBe(0);expect(JSON.stringify(result.diagnostics),command).toContain(pattern);expect(log,command).toEqual([]);
  }
 });
+it('refuses frame limits before a decisive corrupt tail after sizing the input, and maps custom_stride range errors to 222 before any I/O',async()=>{
+ const run=async(command:string,files:Record<string,Uint8Array>)=>{const {filesystem,log}=memoryFilesystem(files),result=await new FFmpeg({filesystem,backend:createMediaBackend(),budget:{maxResidentBytes:1<<22,maxBufferBytes:1<<20,maxPendingPackets:2,maxCpuTimeMs:1000}}).exec(command.split(' '));return {result,log};};
+ const tail={'/in':new Uint8Array(512*3+100)};
+ for(const command of ['-xerror -f v210 -s 10x4 -i /in -frames:v 2 -f rawvideo /out','-xerror -f v210 -s 10x4 -i /in -c copy -frames:v 1 -f rawvideo /out','-max_error_rate 0 -f v210 -s 10x4 -i /in -frames:v 0 -f rawvideo /out']){
+  const {result,log}=await run(command,tail);expect(result.exitCode,command).toBe(1);expect(JSON.stringify(result.diagnostics)).toContain('read-ahead timing');expect(log,command).toEqual(['read /in']);
+ }
+ // The limit equals the full-packet count (3): the tail is reached, as probed on Native.
+ for(const [command,status]of [['-xerror -f v210 -s 10x4 -i /in -frames:v 3 -f rawvideo /out',183],['-max_error_rate 0 -f v210 -s 10x4 -i /in -frames:v 3 -f rawvideo /out',69],['-f v210 -s 10x4 -i /in -frames:v 1 -f rawvideo /out',0]] as const){
+  const {result,log}=await run(command,tail);expect(result.exitCode,command).toBe(status);expect(log,command).toEqual(['read /in','write /out']);
+ }
+ for(const value of ['-2','-1.5','-1e1','2147483648']){
+  const {result,log}=await run(`-f v210 -s 10x4 -custom_stride ${value} -i /in -f rawvideo /out`,tail);
+  expect(result.exitCode,value).toBe(222);expect(result.diagnostics[0]?.message).toBe(`Value ${Number(value).toFixed(6)} for parameter 'custom_stride' out of range [-1 - 2.14748e+09]`);expect(log).toEqual([]);
+ }
+ const copy=await run('-f v210 -s 10x4 -custom_stride -2 -i /in -c copy -f rawvideo /out',tail);expect(copy.result.exitCode).toBe(1);expect(copy.log).toEqual([]);
+});
 it('executes v210 round trips in memory, honours cancellation and reports the small-padding warning',async()=>{
  const width=10,height=4,raw=Uint8Array.from({length:highDepthPixelLayout('yuv422p10le',width,height).bytes*2},(_,i)=>i*29&255),{filesystem,written}=memoryFilesystem({'/in.yuv':raw});
  const ffmpeg=new FFmpeg({filesystem,backend:createMediaBackend(),budget:{maxResidentBytes:1<<22,maxBufferBytes:1<<20,maxPendingPackets:2,maxCpuTimeMs:1000}});

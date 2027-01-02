@@ -69,7 +69,7 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  // Input: demuxer private options, then the forced decoder.
  const format=inputFormat(input.options);
  if(format!=='rawvideo'&&format!=='v210'&&format!=='v210x')unsupported('Packed 10-bit video input requires -f rawvideo, v210 or v210x');
- let width=0,height=0,frameRate:Rational={num:25n,den:1n},pixelFormat='yuv420p',decoderName:string|null=null,customStride:number|null=null;
+ let width=0,height=0,frameRate:Rational={num:25n,den:1n},pixelFormat='yuv420p',decoderName:string|null=null,customStrideText:string|null=null;
  for(const option of input.options){
   if(option.name==='-f')continue;
   if(option.name==='-video_size'||option.name==='-s'){try{({width,height}=parseVideoSize(option.value??''));}catch{invalid('Invalid packed video input size',234);}}
@@ -80,14 +80,14 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
    const name=resolveVideoPixelFormatName(option.value??'');if(!name)unsupported(`Unsupported packed video input pixel format: ${option.value}`);pixelFormat=name!;
   }
   else if(codecNames.includes(option.name))decoderName=option.value;
-  else if(option.name==='-custom_stride'){if(!/^-?\d{1,10}$/.test(option.value??'')||Number(option.value)< -1||Number(option.value)>2147483647)unsupported('Only decimal custom_stride values from -1 to 2147483647 are supported');customStride=Number(option.value);}
+  else if(option.name==='-custom_stride')customStrideText=option.value??'';
   else if(option.name!=='-bitexact'&&!(option.name==='-fflags'&&['bitexact','+bitexact'].includes(option.value??'')))unsupported(`Unsupported packed 10-bit input option: ${option.name}`);
  }
  if(width===0||height===0)invalid('Picture size 0x0 is invalid',234);
  const decoder=(decoderName??(format==='rawvideo'?'rawvideo':format)) as Decoder;
  if(refusedCodecs.includes(decoder))unsupported(`The ${decoder} decoder is not implemented; only v210, v210x, r210 and r10k are scoped`);
  if(format==='rawvideo'?!['rawvideo',...packedDecoders].includes(decoder):decoder!==format)unsupported(`Decoder ${decoder} is not supported for -f ${format} input`);
- if(customStride!==null&&decoder!=='v210')unsupported('custom_stride is a v210 decoder option');
+ if(customStrideText!==null&&decoder!=='v210')unsupported('custom_stride is a v210 decoder option');
  if(needsRawVideoRateProbe(frameRate))unsupported('Packed 10-bit video supports frame rates from 5 up to 101 fps (no stream-info rate probe)');
  // Output.
  let encoderName:string|null=null,outputFormat:string|null=null,outputPixel:string|null=null,maxFrames:bigint|null=null,bitexact=false,maps=0;
@@ -103,6 +103,8 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  const encoder=(encoderName??'rawvideo') as Encoder;
  if(refusedCodecs.includes(encoder))unsupported(`The ${encoder} encoder is not implemented; only v210, r210 and r10k are scoped`);
  if(!['rawvideo','copy',...packedEncoders].includes(encoder))unsupported(`Unsupported packed 10-bit output codec: ${encoder}`);
+ // Native only applies custom_stride when it opens the v210 decoder; stream copy logs the range error and continues.
+ const customStride=customStrideText===null?null:parseCustomStride(customStrideText,unsupported,encoder==='copy'?(message:string)=>unsupported(`Stream copy ignores an invalid custom_stride (${message})`):invalid);
  if(outputFormat===null)unsupported('Packed 10-bit video output requires explicit -f rawvideo or -f framecrc');
  if(['mov','mp4','avi','yuv4mpegpipe','matroska','nut'].includes(outputFormat!))unsupported(`The ${outputFormat} muxer is not implemented for packed 10-bit video; use -f rawvideo or -f framecrc`);
  if(outputFormat!=='rawvideo'&&outputFormat!=='framecrc')unsupported(`Unsupported packed 10-bit output format: ${outputFormat}`);
@@ -149,14 +151,20 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  context.signal.throwIfAborted();
  const accepted=await context.filesystem.openRead(input.url),rawProbe=await probeRawRead(accepted,context.signal),source=rawProbe.input;
  const video=await openFixedPacketVideo(source,{packetBytes:packetBytes!,frameRate,maxReadBytes:maxBuffer,maxFrameBytes:maxBuffer,signal:context.signal});
- await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
- if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
- const timeBase={num:frameRate.den,den:frameRate.num},corruptTail=video.info.tailBytes>0,includeTail=corruptTail&&!exitOnError;
- const codecOptions={maxFrameBytes:maxBuffer,signal:context.signal},v210Decoder=decoder==='v210'&&encoder!=='copy'?createV210Decoder({width,height,customStride:customStride??0,...codecOptions,onWarning:message=>context.reportDiagnostic?.({code:'v210-padding',message})}):null;
  // The short final packet either decodes (e.g. a v210 small-padding stride) or is one decode error.
- // Native reads ahead of -frames limits, so the error rate and the -xerror exit ignore the limit.
+ const corruptTail=video.info.tailBytes>0,includeTail=corruptTail&&!exitOnError;
  let tailError:string|null=null;
  if(corruptTail&&encoder!=='copy')try{checkPacket(video.info.tailBytes);}catch(error){if(!(error instanceof V210Error))throw error;tailError=error.message;}
+ // Whether Native sees the tail under a -frames limit depends on its threaded read-ahead. Probed on the
+ // pinned binary: a limit at or past the last full packet always reaches it; an earlier limit is racy
+ // (decode vs stream copy, packet size). Such commands are refused when the tail would change the exit.
+ const tailErrorRate=tailError!==null&&includeTail?1/(Number(video.info.fullPackets)+1):0;
+ const tailDecidesExit=corruptTail&&(exitOnError||encoder!=='copy'&&tailErrorRate>maxErrorRate);
+ if(tailDecidesExit&&maxFrames!==null&&maxFrames<video.info.fullPackets)unsupported('A -frames limit before the last full packet makes Native\'s handling of the incomplete final packet (-xerror, -max_error_rate) depend on read-ahead timing; refused before output');
+ await assertOutputPolicy(context,output.url,overwrite,noOverwrite);
+ if(rawProbe.failure){if(exitOnError)throw rawProbe.failure;context.reportDiagnostic?.({code:rawProbe.failure.code,message:rawProbe.failure.message});}
+ const timeBase={num:frameRate.den,den:frameRate.num};
+ const codecOptions={maxFrameBytes:maxBuffer,signal:context.signal},v210Decoder=decoder==='v210'&&encoder!=='copy'?createV210Decoder({width,height,customStride:customStride??0,...codecOptions,onWarning:message=>context.reportDiagnostic?.({code:'v210-padding',message})}):null;
  const decode=(packet:MediaPacket):VideoFrameData=>{
   if(v210Decoder)return v210Decoder.decode(packet);
   if(decoder==='v210x')return decodeV210x(packet,{width,height,...codecOptions,onWarning:message=>context.reportDiagnostic?.({code:'v210x-padding',message})});
@@ -190,11 +198,18 @@ export async function executePackedTenBitVideo(command:ParsedCommand,context:Bac
  await muxPackedVideo(destination,packets(),{codecId,width,height,timeBase,framecrc:outputFormat==='framecrc',bitexact,maxPacketBytes:Math.max(packetBytes!,encodedBytes),maxWriteBytes:maxBuffer,signal:context.signal});
  // ffmpeg_demux.c: a corrupt packet with -xerror ends the input with AVERROR_INVALIDDATA after the earlier frames were muxed.
  if(corruptTail){context.reportDiagnostic?.({code:'corrupt-input-packet',message:'Incomplete packed video packet at end of input'});if(exitOnError)throw new RawVideoPublishedFailure('corrupt-input-packet','Corrupt packed video input packet',183,[output.url]);}
- const errorRate=tailError!==null&&includeTail?1/(Number(video.info.fullPackets)+1):0;
- if(encoder!=='copy'&&errorRate>maxErrorRate)throw new RawVideoPublishedFailure('decode-error-rate','Packed video decode error rate exceeds maximum',69,[output.url]);
+ if(encoder!=='copy'&&tailErrorRate>maxErrorRate)throw new RawVideoPublishedFailure('decode-error-rate','Packed video decode error rate exceeds maximum',69,[output.url]);
  return [output.url];
 }
 function tightFrame(packet:MediaPacket,pixelFormat:string,width:number,height:number):VideoFrameData{
  const layout=highDepthPixelLayout(pixelFormat,width,height),data=packet.data.slice();
  return {width,height,pixelFormat,planes:layout.planes.map(plane=>data.subarray(plane.offset,plane.offset+plane.bytes)),linesizes:layout.planes.map(plane=>plane.rowBytes),pts:packet.pts===null?null:{value:packet.pts,timeBase:{...packet.timeBase}},metadata:{}};
+}
+/** v210 custom_stride (AV_OPT_TYPE_INT, range [-1, INT_MAX]). Out-of-range decimal literals fail like
+ * the av_opt_set range check (exit 222); in-range values must be plain integers here. */
+function parseCustomStride(text:string,unsupported:(message:string)=>never,invalid:(message:string,exitCode:number)=>never):number{
+ if(/^-?\d{1,10}$/.test(text)&&Number(text)>=-1&&Number(text)<=2147483647)return Number(text);
+ const value=/^[ \t\n\r\v\f]*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)?Number(text.trim()):NaN;
+ if(Number.isFinite(value)&&Math.abs(value)<1e21&&(value< -1||value>2147483647))return invalid(`Value ${value.toFixed(6)} for parameter 'custom_stride' out of range [-1 - 2.14748e+09]`,222);
+ return unsupported('Only decimal integer custom_stride values from -1 to 2147483647 are supported');
 }

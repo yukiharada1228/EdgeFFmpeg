@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest';
-import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -24,5 +24,20 @@ for(const row of rows)it('runs the real Node launcher for packed 10-bit video wi
   expect(native.status,String(native.stderr)).toBe(0);expect(actual.status,String(actual.stderr)).toBe(0);
   expect(JSON.parse(String(actual.stdout))).toMatchObject({exitCode:0,outputs:['/output']});
   expect(readFileSync(join(directory,'output')).equals(native.stdout)).toBe(true);
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+it('refuses a frame-limited decisive corrupt tail and mirrors the custom_stride range exit through the real Node launcher',()=>{
+ const directory=mkdtempSync(join(tmpdir(),'edge-v210-'));
+ try{
+  writeFileSync(join(directory,'input'),bytes(240*20+100,47));
+  for(const [args,status,pattern]of [
+   [['-max_error_rate','0.01','-f','rawvideo','-pix_fmt','gbrp10le','-s','10x4','-i','/input','-c:v','r210','-frames:v','1','-bitexact','-f','framecrc','/output'],1,/depend on read-ahead timing/],
+   [['-f','v210','-s','10x4','-custom_stride','-2','-i','/input','-f','framecrc','/output'],222,/for parameter 'custom_stride' out of range \[-1 - 2\.14748e\+09\]/],
+  ] as const){
+   const actual=spawnSync(process.execPath,[resolve('tools/cli/run.mjs'),'--root',directory,'--',...args],{timeout:20000,maxBuffer:1<<22,env:{...process.env,EDGEFFMPEG_PIXEL_ARITHMETIC:arithmetic}});
+   expect(actual.status,String(actual.stderr)).toBe(status);expect(String(actual.stdout)+String(actual.stderr)).toMatch(pattern);expect(existsSync(join(directory,'output'))).toBe(false);
+  }
+  const native=spawnSync(resolve('.build/reference/ffmpeg'),['-v','error','-nostdin','-f','v210','-s','10x4','-custom_stride','-2','-i',join(directory,'input'),'-f','framecrc','-'],{timeout:10000});
+  expect(native.status).toBe(222);
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

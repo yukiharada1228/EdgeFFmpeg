@@ -107,6 +107,8 @@ it('matches Native corrupt final packets, decode error rates and -xerror exits',
   const full=Math.ceil(10/48)*128*4;
   for(const [frames,tail]of [[0,100],[1,100],[2,100],[2,0],[2,64*4/4]] as const)for(const codec of ['rawvideo','copy'])for(const global of [[],['-xerror'],['-max_error_rate','0.4']])for(const limit of [[],['-frames:v','1']]){
    const input=bytes(full*frames+tail,frames*7+tail);
+   // A limit before the last full packet leaves Native's -xerror outcome to read-ahead timing (racy for larger inputs): refused.
+   if(tail>0&&frames>1&&limit.length>0&&global[0]==='-xerror'){await h.refuse([...global,'-f','v210','-s','10x4','-i','INPUT','-c:v',codec,...limit,'-bitexact','-f','framecrc','OUTPUT'],input,/depend on read-ahead timing/);count++;continue;}
    const status=await h.compare({name:`tail ${frames}+${tail}/${codec}/${global}/${limit}`,input,global,before:['-f','v210','-s','10x4'],after:['-c:v',codec,...limit,'-bitexact','-f','framecrc']});expect([0,69,183]).toContain(status);count++;
   }
   // A final packet that equals a 6-pixel aligned stride decodes, with the small-padding warning.
@@ -116,6 +118,54 @@ it('matches Native corrupt final packets, decode error rates and -xerror exits',
  }finally{h.dispose();}
  expect(count).toBe(5*2*3*2+2+3);
 },600000);
+it('refuses -frames limits that stop before a decisive corrupt tail and matches Native at or past the last full packet',async()=>{
+ const h=await harness();let count=0;
+ try{
+  const v210=(frames:number,tail:number,width=10,height=4)=>bytes(Math.ceil(width/48)*128*height*frames+tail,frames*31+tail+width);
+  const gbrp=(frames:number,tail:number)=>bytes(240*frames+tail,frames*17+tail);
+  const r210In=['-f','rawvideo','-pix_fmt','gbrp10le','-s','10x4'] as const,v210In=['-f','v210','-s','10x4'] as const;
+  // Native exits 0 here (the tail is never read) while a read-ahead-free model would exit 69/183; Native's
+  // outcome for these limits varies with packet size, path and timing, so they are refused before output.
+  for(const [args,input]of [
+   [['-max_error_rate','0.01',...r210In,'-i','INPUT','-c:v','r210','-frames:v','1','-bitexact','-f','framecrc','OUTPUT'],gbrp(20,100)],
+   [['-xerror',...r210In,'-i','INPUT','-c:v','r210','-frames:v','1','-bitexact','-f','framecrc','OUTPUT'],gbrp(20,100)],
+   [['-max_error_rate','0',...v210In,'-i','INPUT','-frames:v','2','-bitexact','-f','framecrc','OUTPUT'],v210(20,100)],
+   [['-xerror',...v210In,'-i','INPUT','-c','copy','-frames:v','2','-bitexact','-f','framecrc','OUTPUT'],v210(20,100)],
+   [['-xerror',...v210In,'-i','INPUT','-frames:v','19','-f','rawvideo','OUTPUT'],v210(20,100)],
+   [['-xerror',...v210In,'-i','INPUT','-frames:v','0','-f','rawvideo','OUTPUT'],v210(3,100)],
+  ] as const){await h.refuse(args,input,/depend on read-ahead timing/);count++;}
+  // Limits that do not reach the tail but cannot change the exit status still run and match Native (exit 0).
+  for(const [global,before,codec,input]of [
+   [[],r210In,'r210',gbrp(20,100)],[['-max_error_rate','0.1'],r210In,'r210',gbrp(20,100)],
+   [[],v210In,'rawvideo',v210(20,100)],[['-max_error_rate','0.05'],v210In,'rawvideo',v210(20,100)],[['-max_error_rate','0'],v210In,'copy',v210(20,100)],
+  ] as const){expect(await h.compare({name:`undecisive ${global}/${codec}`,input,global,before,after:['-c:v',codec,'-frames:v','2','-bitexact','-f','framecrc']})).toBe(0);count++;}
+  // A limit at the last full packet (probed deterministic for 240-byte to 2 MB packets) or beyond it reaches the tail.
+  for(const limit of ['20','21','40'])for(const [global,before,codec,input,status]of [
+   [['-xerror'],r210In,'r210',gbrp(20,100),183],[['-max_error_rate','0.01'],r210In,'r210',gbrp(20,100),69],[['-xerror'],r210In,'copy',gbrp(20,100),183],
+   [['-xerror'],v210In,'rawvideo',v210(20,100),183],[['-max_error_rate','0'],v210In,'rawvideo',v210(20,100),69],[['-xerror'],v210In,'copy',v210(20,100),183],
+   [['-max_error_rate','0.1'],v210In,'rawvideo',v210(20,100),0],
+  ] as const){expect(await h.compare({name:`reached ${limit}/${global}/${codec}`,input,global,before,after:['-c:v',codec,'-frames:v',limit,'-bitexact','-f','framecrc']})).toBe(status);count++;}
+  for(const [global,codec,status]of [[['-xerror'],'copy',183],[['-max_error_rate','0'],'rawvideo',69]] as const){
+   expect(await h.compare({name:`reached 1920x16/${global}/${codec}`,input:v210(5,100,1920,16),global,before:['-f','v210','-s','1920x16'],after:['-c:v',codec,'-frames:v','5','-bitexact','-f','framecrc']})).toBe(status);count++;
+  }
+ }finally{h.dispose();}
+ expect(count).toBe(6+5+3*7+2);
+},600000);
+it('mirrors Native custom_stride AVOption range errors (exit 222) before creating output',async()=>{
+ const h=await harness(),frame=bytes(1024,5);let count=0;
+ try{
+  for(const value of ['-2','-3','-1.5','-2.0','-1e1',' -2','2147483648','-2147483648','99999999999']){
+   expect(await h.compare({name:`custom_stride ${value}`,input:frame,before:['-f','v210','-s','10x4','-custom_stride',value],after:['-f','framecrc']})).toBe(222);count++;
+   await h.refuse(['-f','v210','-s','10x4','-custom_stride',value,'-i','INPUT','-f','framecrc','OUTPUT'],frame,/for parameter 'custom_stride' out of range \[-1 - 2\.14748e\+09\]/,222);
+  }
+  expect(await h.compare({name:'rawvideo demuxer v210 decoder custom_stride -2',input:frame,before:['-f','rawvideo','-pix_fmt','rgba','-s','10x4','-c:v','v210','-custom_stride','-2'],after:['-f','framecrc']})).toBe(222);count++;
+  // Native's size check precedes the decoder option (234); stream copy only logs the range error (Native 0, refused here).
+  expect(await h.compare({name:'custom_stride without size',input:frame,before:['-f','v210','-custom_stride','-2'],after:['-f','framecrc']})).toBe(234);count++;
+  await h.refuse(['-f','v210','-s','10x4','-custom_stride','-2','-i','INPUT','-c','copy','-f','framecrc','OUTPUT'],frame,/Stream copy ignores an invalid custom_stride/);
+  await h.refuse(['-f','v210','-s','10x4','-custom_stride','1.5','-i','INPUT','-f','framecrc','OUTPUT'],frame,/Only decimal integer custom_stride/);
+ }finally{h.dispose();}
+ expect(count).toBe(11);
+},120000);
 it('refuses Native decoder/encoder open errors and unscoped requests before creating output',async()=>{
  const h=await harness(),frame=bytes(4096,9);
  try{
