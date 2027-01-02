@@ -1,0 +1,21 @@
+Scoped colorcontrast video filter
+
+The option table, the PROCESS macro, the eight-bit slice kernels and the
+pix_fmts list in src/video-ops/colorcontrast.ts follow
+libavfilter/vf_colorcontrast.c (colorcontrast_options, lerpf, PROCESS,
+colorcontrast_slice8, colorcontrast_slice8p, config_input,
+ColorContrastContext, pixel_fmts).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_colorcontrast.c is Copyright (c) 2021 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete colorcontrast
+filter: only the eight-bit packed and GBRP formats with frame storage here
+(rgb24, bgr24, rgba, bgra, argb, abgr, gbrp), no timeline and no runtime
+commands. The padded-RGB, GBRAP and 9-16-bit formats are refused at plan
+time.
+
+Divergences from native: none on the executable formats. The reference
+build contracts every x +/- d*c term, the weighted sums and lerpf to
+fmadd/fmsub and av_clipf to fmaxnm/fminnm (verified in
+vf_colorcontrast.o); they are modelled with fma32 and a NaN-to-0 clip.

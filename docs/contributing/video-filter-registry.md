@@ -280,6 +280,10 @@ Each planned operator fits the contract as one module plus the two registry line
 | colorize | frame (`refusesCommands`) | `formats`, `frame`. Four FLOAT options (hue/saturation/lightness/mix); float32 hsl2rgb/hue2rgb, double rgb2yuv constants, float32 luma lerp and constant chroma fill. |
 | selectivecolor | frame (`refusesCommands`) | `formats`, `frame`. INT `correction_method` (absolute/relative) plus nine sscanf-parsed CMYK string ranges; per-pixel range classification, five get_scale variants, float32 comp_adjust and av_clip_uint8 saturation. |
 | colortemperature | frame (`refusesCommands`) | `formats`, `frame`. Three FLOAT options (temperature/mix/pl); per-frame kelvin2rgb tint, float32 PROCESS with fmadd-modeled lerps and lightness-preserving rescale, packed + GBRP eight-bit kernels. |
+| vibrance | frame (`refusesCommands`) | `formats`, `frame`. Seven FLOAT options (intensity, r/g/b balance, r/g/b luma) plus BOOL `alternate`; float32 saturation-weighted luma lerp with fmadd-modeled luma sum and intensity factors, packed + GBRP eight-bit kernels. |
+| colorcorrect | frame (`refusesCommands`) | `formats`, `frame`. Five FLOAT options (rl/bl/rh/bh/saturation) plus INT `analyze` (manual/average/minmax/median); per-frame chroma analysis over the captured filter-thread slice profile, float32 PROCESS on both chroma planes. |
+| colorcontrast | frame (`refusesCommands`) | `formats`, `frame`. Seven FLOAT options (rc/gm/by contrasts, their weights, pl); float32 PROCESS with fmadd/fmsub-modeled opponent terms, FLT_EPSILON lightness rescale and the sum<=FLT_EPSILON pass-through. |
+| cas | frame (`refusesCommands`) | `formats`, `frame`. FLOAT `strength` plus FLAGS `planes`; 3x3 clamped-edge contrast-adaptive sharpening with float32 amp/weight and fmadd-modeled output on gray, planar YUV/YUVA and GBRP. |
 | pixelize | frame | `formats`, `frame` |
 | shuffleplanes | frame | `formats(step)` computed from the maps (throw if none qualifies), `frame` |
 | chromashift | frame | `formats`, `validate` (refuses yuva420p), `frame` (repeats the check) |

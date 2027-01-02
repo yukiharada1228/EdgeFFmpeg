@@ -1,0 +1,25 @@
+Scoped vibrance video filter
+
+The option table, the per-frame intensity/sign constants, the eight-bit
+slice kernels and the pix_fmts list in src/video-ops/vibrance.ts follow
+libavfilter/vf_vibrance.c (vibrance_options, lerpf, vibrance_slice8,
+vibrance_slice8p, config_input, VibranceContext, pixel_fmts). The fma32 and
+frame helpers in src/video-ops/color-adjust.ts are shared with the
+colorcontrast, colorcorrect and cas adaptations.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_vibrance.c is Copyright (c) 2018 Paul B Mahol. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation,not the complete vibrance filter:
+only the eight-bit packed and GBRP formats with frame storage here (rgb24,
+bgr24, rgba, bgra, argb, abgr, gbrp), no timeline and no runtime commands.
+The padded-RGB, GBRAP and 9-16-bit formats are refused at plan time.
+
+Divergences from native: none on the executable formats for writable input.
+The reference build contracts the luma sum, the intensity factors and lerpf
+to fmadd (verified in vf_vibrance.o); they are modelled with fma32. When the
+input frame is not writable (for example after split) and native runs more
+than one slice job, vibrance_slice8 offsets its GBRP source rows by the
+output linesize, reading the wrong rows for every slice after the first;
+this port always reads the right rows, which is what native produces with
+one slice job (-filter_threads 1 / -filter_complex_threads 1).

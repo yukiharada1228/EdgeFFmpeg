@@ -19,6 +19,10 @@ import {colorlevelsOperator} from './colorlevels.js';
 import {colorizeOperator} from './colorize.js';
 import {selectivecolorOperator} from './selectivecolor.js';
 import {colortemperatureOperator} from './colortemperature.js';
+import {vibranceOperator} from './vibrance.js';
+import {colorcorrectOperator} from './colorcorrect.js';
+import {colorcontrastOperator} from './colorcontrast.js';
+import {casOperator} from './cas.js';
 import {splitOperator} from './split.js';
 import {nullsinkOperator} from './nullsink.js';
 import {hstackOperator} from './hstack.js';
@@ -68,6 +72,10 @@ export const videoOperators=Object.freeze([
  colorizeOperator,
  selectivecolorOperator,
  colortemperatureOperator,
+ vibranceOperator,
+ colorcorrectOperator,
+ colorcontrastOperator,
+ casOperator,
  splitOperator,
  nullsinkOperator,
  hstackOperator,
