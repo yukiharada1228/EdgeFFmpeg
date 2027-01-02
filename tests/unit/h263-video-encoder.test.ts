@@ -265,7 +265,7 @@ describe('H.263 video output options',()=>{
   ];
   for(const [args,message] of refusals)expect((prepare(args)!.request as H263VideoRequest).refusal,args).toMatch(message);
   const immediate:readonly (readonly [string,RegExp])[]=[
-   [`${lavfi} -c:v h263 out.mkv`,/H\.263 video output is implemented for/],[`${lavfi} -c:v h263 out.avi`,/H\.263 video output is implemented for/],[`${lavfi} -c:v h263p out.mkv`,/h263p encoder/],[`${lavfi} -c:v flv out.flv`,/flv encoder/],
+   [`${lavfi} -c:v h263 out.mkv`,/H\.263 video output is implemented for/],[`${lavfi} -c:v h263 out.avi`,/H\.263 video output is implemented for/],[`${lavfi} -c:v h263p out.mkv`,/h263p encoder/],[`${lavfi} -c:v flv out.mkv`,/FLV1 \(Sorenson H\.263\) video output is implemented for the flv muxer/],
    [`${lavfi} -c:a aac out.3gp`,/one video stream/],[`${lavfi} -ps 100 out.h263`,/-ps is not implemented/],[`${lavfi} -movflags +faststart out.3gp`,/-movflags is not implemented/],[`${lavfi} -pix_fmt yuv444p out.h263`,/yuv444p is not implemented/],
   ];
   for(const [args,message] of immediate){const error=failure(args);expect(error.code,args).toBe('unsupported-command');expect(error.message,args).toMatch(message);}

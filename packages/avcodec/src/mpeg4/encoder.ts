@@ -221,7 +221,7 @@ export interface Slice {
  * macroblock syntax.
  */
 export interface MpegVideoEncoderVariant {
- readonly codec:'mpeg4'|'h263';
+ readonly codec:'mpeg4'|'h263'|'flv';
  /** me.unrestricted_mv: vectors may point 16 samples past the edges, and frame_end pads the references with draw_edges. */
  readonly unrestrictedMv:boolean;
  /** flipflop_rounding: no_rounding toggles on every P picture. */

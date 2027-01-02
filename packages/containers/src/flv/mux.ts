@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // FLV muxer: a port of pinned FFmpeg 9.0.2 (946fcce07b6dcd0331c8cc609192aeff5e1924f8) libavformat/flvenc.c for the
-// classic (non-enhanced) subset with the default flvflags: one H.264 video stream and one AAC, MP3, pcm_s16le or pcm_u8
-// audio stream (get_audio_flags, put_amf_string/put_amf_double/put_amf_bool, put_timestamp, put_eos_tag, write_metadata's
+// classic (non-enhanced) subset with the default flvflags: one H.264 or FLV1 (Sorenson H.263, flags byte only) video
+// stream and one AAC, MP3, pcm_s16le or pcm_u8 audio stream (get_audio_flags, put_amf_string/put_amf_double/put_amf_bool, put_timestamp, put_eos_tag, write_metadata's
 // onMetaData mixed array with the input metadata, flv_write_codec_header's AVC and AAC sequence headers, flv_init,
 // flv_write_header, flv_write_packet and flv_write_trailer's AVC end-of-sequence tags with the duration and filesize
 // backfill of a seekable output). The muxer does no I/O: it returns the bytes each call writes. Because the trailer's
@@ -16,8 +16,8 @@ export const FLV_EINVAL_EXIT=234,FLV_INVALIDDATA_EXIT=183;
 /** One output stream as flv_init and write_metadata see its AVStream and AVCodecParameters. */
 export interface FlvMuxStream {
   readonly kind:'video'|'audio';
-  readonly codec:'h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
-  /** codecpar->extradata: the avcC record for H.264, the AudioSpecificConfig for AAC; null for MP3 and PCM. */
+  readonly codec:'h264'|'flv1'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
+  /** codecpar->extradata: the avcC record for H.264, the AudioSpecificConfig for AAC; null for FLV1, MP3 and PCM. */
   readonly extradata:Uint8Array|null;
   /** codecpar->bit_rate (videodatarate / audiodatarate are bit_rate / 1024.0). */
   readonly bitRate:bigint;
@@ -48,7 +48,9 @@ export interface FlvMuxOptions {
 
 const TAG_AUDIO=0x08,TAG_VIDEO=0x09,TAG_META=0x12;
 const AMF_NUMBER=0x00,AMF_BOOL=0x01,AMF_STRING=0x02,AMF_MIXEDARRAY=0x08,AMF_END_OF_OBJECT=0x09;
-const FLV_FRAME_KEY=0x10,FLV_FRAME_INTER=0x20,FLV_CODECID_H264=7;
+const FLV_FRAME_KEY=0x10,FLV_FRAME_INTER=0x20,FLV_CODECID_H263=2,FLV_CODECID_H264=7;
+/** ff_codec_get_tag(flv_video_codec_ids, ...) for the scoped video codecs. */
+const videoTag=(codec:FlvMuxStream['codec'])=>codec==='flv1'?FLV_CODECID_H263:FLV_CODECID_H264;
 /** The ff_codec_get_tag(flv_audio_codec_ids, ...) codec tags (codecpar->codec_tag after init_muxer). */
 const AUDIO_TAGS:Readonly<Record<string,number>>={mp3:2,pcm_u8:0,pcm_s16le:3,aac:10,adpcm_swf:1};
 /** Metadata keys write_metadata skips (exact strcmp). */
@@ -134,9 +136,10 @@ export class FlvMuxer {
     for(const [index,stream] of streams.entries()){
       if(stream.kind==='video'){
         if(video>=0)throw new RangeError('Only one FLV video stream is in scope (a second is an enhanced multitrack stream)');
-        if(stream.codec!=='h264')throw new RangeError('Invalid FLV video codec');
+        if(stream.codec!=='h264'&&stream.codec!=='flv1')throw new RangeError('Invalid FLV video codec');
         if(stream.avgFrameRate&&stream.avgFrameRate.den&&stream.avgFrameRate.num)this.#framerate=Number(stream.avgFrameRate.num)/Number(stream.avgFrameRate.den);
-        if(!stream.extradata||stream.extradata.length<=6||stream.extradata[0]!==1)throw new RangeError('FLV H.264 requires an avcC record (AVCDecoderConfigurationRecord) as extradata');
+        if(stream.codec==='h264'&&(!stream.extradata||stream.extradata.length<=6||stream.extradata[0]!==1))throw new RangeError('FLV H.264 requires an avcC record (AVCDecoderConfigurationRecord) as extradata');
+        if(stream.codec==='flv1'&&stream.extradata?.length)throw new RangeError('FLV1 video extradata (a codec header flv_write_codec_header does not write) is not in scope');
         video=index;
       }else{
         if(audio>=0)throw new RangeError('Only one FLV audio stream is in scope (a second is an enhanced multitrack stream)');
@@ -208,7 +211,7 @@ export class FlvMuxer {
       putAmfString(out,'height');putAmfDouble(out,video.height??0);
       putAmfString(out,'videodatarate');putAmfDouble(out,Number(video.bitRate)/1024.0);
       if(this.#framerate!==0){putAmfString(out,'framerate');putAmfDouble(out,this.#framerate);count++;}
-      putAmfString(out,'videocodecid');putAmfDouble(out,FLV_CODECID_H264);
+      putAmfString(out,'videocodecid');putAmfDouble(out,videoTag(video.codec));
     }
     if(this.#audioIndex>=0){
       const audio=this.#streams[this.#audioIndex]!;
@@ -239,7 +242,7 @@ export class FlvMuxer {
     if(!stream)throw new RangeError('Invalid FLV stream index');
     const size=typeof data==='number'?data:data.length;
     if(typeof data==='number'&&this.#final)throw new RangeError('FLV packet data is required when writing');
-    const flagsSize=stream.codec==='aac'?2:stream.codec==='h264'?5:1;
+    const flagsSize=stream.codec==='aac'?2:stream.codec==='h264'?5:1;// FLV1: the flags byte only
     if(this.#delay===null)this.#delay=-dts;
     if(dts< -this.#delay){this.warnings.push('Packets are not in the proper order with respect to DTS');throw new FlvMuxError('Packets are not in the proper order with respect to DTS',FLV_EINVAL_EXIT,'packet');}
     // ts = pkt->dts as an unsigned int.
@@ -254,8 +257,8 @@ export class FlvMuxer {
     out.w8(stream.kind==='video'?TAG_VIDEO:TAG_AUDIO);
     out.wb24(size+flagsSize);putTimestamp(out,ts);out.wb24(0);
     if(stream.kind==='video'){
-      out.w8(FLV_CODECID_H264|(key?FLV_FRAME_KEY:FLV_FRAME_INTER));
-      out.w8(1);out.wb24(Number(BigInt.asUintN(24,pts-dts)));
+      out.w8(videoTag(stream.codec)|(key?FLV_FRAME_KEY:FLV_FRAME_INTER));
+      if(stream.codec==='h264'){out.w8(1);out.wb24(Number(BigInt.asUintN(24,pts-dts)));}
     }else{
       out.w8(flvAudioFlags(stream) as number);
       if(stream.codec==='aac')out.w8(1);

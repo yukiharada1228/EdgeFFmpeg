@@ -173,7 +173,9 @@ it('refuses enhanced FLV, codec changes, repeated sequence headers and size mism
  refused([...tag(8,0,[0x2f,1,2]),...tag(8,26,[0xaf,1,2])],/codec or sample size changes/);
  refused([...tag(8,0,[0x2f,1,2]),...tag(8,26,[0x2b,1,2])],/sample rate or channel flags change/);
  refused([...tag(9,0,[0x17,0,0,0,0,...avcc]),...tag(9,0,[0x17,0,0,0,0,...avcc])],/Repeated FLV sequence headers/);
- refused(tag(9,0,[0x12,1,2,3]),/video codec id 2/);
+ refused(tag(9,0,[0x14,1,2,3]),/video codec id 4/);
+ // FLV_CODECID_H263 (2) is FLV1; a switch to H.264 (7) within the video stream is a codec change.
+ refused([...tag(9,0,[0x12,1,2,3]),...tag(9,40,[0x17,0,0,0,0,...avcc])],/video whose codec changes/);
  refused(tag(8,0,[0x62,1,2]),/audio codec id 6/);
  const bad=tag(8,0,[0x2f,1,2]);bad[bad.length-1]=99;refused(bad,/size mismatch/);
  refused(tag(0x12,0,[0x02,...str('onTextData'),0x08,0,0,0,0,0,0,9,0,0,0,0,0]),/onTextData/);

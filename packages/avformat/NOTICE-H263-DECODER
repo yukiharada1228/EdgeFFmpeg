@@ -1,0 +1,22 @@
+src/h263-video-input.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/h263dec.c (h263_probe and the raw h263 demuxer) and libavformat/rawdec.c
+  (FF_DEF_RAWVIDEO_DEMUXER: AVSTREAM_PARSE_FULL_RAW, AVFMT_NOTIMESTAMPS, the 1/1200000
+  time base and the 25 fps avg_frame_rate). Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2005 Alex Beregszaszi.
+- libavformat/format.c (av_probe_input_buffer2's growing probe buffers and score
+  thresholds). Copyright (c) 2000, 2001, 2002 Fabrice Bellard.
+- libavformat/flvdec.c (the FLV_CODECID_H263 video streams, through NOTICE-FLV-INPUT
+  and ../containers/NOTICE-FLV) and libavformat/demux.c (ff_rfps_calculate,
+  get_std_framerate and tb_unreliable for the r_frame_rate of constant-rate FLV1
+  streams, compute_pkt_fields). Copyright (c) 2000, 2001, 2002 Fabrice Bellard;
+  (c) 2003 The FFmpeg Project.
+
+The frame clock, the two decoding passes and the rawvideo/framecrc/framemd5 outputs are
+the ones of src/mpeg4-video-input.ts (NOTICE-MPEG4-DECODER), which decodes these streams
+through the h263 and flv decoders of ../avcodec (NOTICE-H263-DECODER).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

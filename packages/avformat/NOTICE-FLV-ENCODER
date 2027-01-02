@@ -1,0 +1,19 @@
+The FLV1 branch of src/h263-video-output.ts adapts, from the pinned FFmpeg 9.0.2 sources at
+commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/flvenc.c (the flv encoder's ff_mpv_enc_class options, CODEC_PIXFMTS
+  yuv420p and the MPEG color range) and libavcodec/mpegvideo_enc.c (the order of the
+  ff_mpv_encode_init failures for AV_CODEC_ID_FLV1 and their messages). Copyright (c)
+  2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer; (c) 2003 The FFmpeg
+  Project.
+- libavformat/flvenc.c (the flv muxer's default video codec AV_CODEC_ID_FLV1, the
+  1/1000 stream time base, FLV_CODECID_H263 tags, onMetaData with videocodecid 2 and
+  the duration/filesize backfill), through src/flv-output.ts (NOTICE-FLV-MUXER) and
+  ../containers/NOTICE-FLV. Copyright (c) 2003 The FFmpeg Project.
+- fftools/ffmpeg_mux.c (mux_fixup_ts: av_packet_rescale_ts from the encoder time base)
+  and libavformat/mux.c (the "encoder" metadata tag and its AVFMT_FLAG_BITEXACT
+  removal). Copyright (c) 2000-2003 Fabrice Bellard and contributors.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

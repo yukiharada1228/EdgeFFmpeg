@@ -3314,9 +3314,12 @@
       "id": "codec.flv1",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -3324,7 +3327,8 @@
       "reference": {
         "name": "flv1",
         "flags": "DEV.L."
-      }
+      },
+      "notes": "FLV1 (Sorenson Spark) decoding (decoder.flv) from FLV input and encoding (encoder.flv) into the flv muxer, byte-exact with the pinned reference on the scope described in docs/contributing/h263-flv-video.md; FLV1 stream copy is refused."
     },
     {
       "id": "codec.fmvc",
@@ -3580,7 +3584,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/h263-video-encoder.test.ts",
-        "tests/differential/h263-video-encoder.test.ts"
+        "tests/differential/h263-video-encoder.test.ts",
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -3590,7 +3596,7 @@
         "name": "h263",
         "flags": "DEV.L."
       },
-      "notes": "Baseline H.263 encoding (encoder.h263) at the five standard picture sizes, written as raw h263 (muxer.h263), 3GP/3G2 (s263) and MOV (h263) with d263, byte-exact with the pinned reference. The h263 decoder (decoder.h263), the h263p (H.263+) encoder and the flv (Sorenson H.263) encoder are not implemented; -c:v h263p and -c:v flv are refused. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
+      "notes": "Baseline H.263 encoding (encoder.h263) at the five standard picture sizes, written as raw h263 (muxer.h263), 3GP/3G2 (s263) and MOV (h263) with d263, byte-exact with the pinned reference. The h263p (H.263+) encoder is not implemented; -c:v h263p is refused (the flv encoder is encoder.flv). Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md. The h263 decoder (decoder.h263) now decodes baseline H.263 from raw .h263 input; see docs/contributing/h263-flv-video.md."
     },
     {
       "id": "codec.h263i",
@@ -12493,9 +12499,12 @@
       "id": "decoder.flv",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12503,7 +12512,8 @@
       "reference": {
         "name": "flv",
         "flags": "V...BD"
-      }
+      },
+      "notes": "Port of flvdec.c (ff_flv_decode_picture_header: the 17-bit start code, escape formats 0 and 1, the temporal reference, the 8-bit/16-bit custom and five fixed picture size codes with av_image_check_size, droppable inter pictures, the deblocking flag, PEI) on the h263 decoder of packages/avcodec/src/h263/decoder.ts (h263_decode_block's FLV 7-bit/11-bit escapes, ff_h263_decode_mb, the mpeg4 decoder's prediction, motion compensation with emulated edges for unrestricted vectors and IDCTs), with ff_h263_decode_frame's droppable rules (skipped until a reference exists, never a reference: ff_mpv_frame_start) and the luma 16 / chroma 128 dummy reference of color_frame (painted over the visible width x height only, the macroblock padding of sizes off the 16-pixel grid left at the zeroed pool memory). FLV files (-f flv, or undeclared .flv names flv_probe claims) whose video stream is FLV1 (FLV_CODECID_H263) decode to rawvideo, framecrc and framemd5 with the millisecond packet timestamps and the r_frame_rate find_stream_info gives constant-rate streams of at least 4 frames at a get_std_framerate rate (duration_gcd and ff_rfps_calculate agree), with -an, -map 0:v, -frames:v, input -c:v flv and -cpuflags 0. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-flv-video.test.ts: 17 Native-encoded FLV1 files over every size code including 101x51 and 640x480, quantisers 1 and 31, 4MV, intra-only and rates 25, 30, 30000/1001, 24, 12.5 and 60; droppable pictures early and late; FLV1 files cut to start at a P picture at 100x50, 101x51 and 176x144; an FLV with adpcm_swf audio; the port's own flv encoder output). tests/unit/h263-video-decoder.test.ts checks it against an independent restatement on synthetic FLV1 streams (every size code, both escape formats, droppable pictures, PEI) and the encoder's output. Refused before any output: variable-rate, non-standard-rate or shorter streams (r_frame_rate from find_stream_info's estimate), FLV slices that end before the last macroblock, picture size changes, audio in frame listings without -an, stream copy and remuxing of FLV1, filters and the linux-x64 profile. See docs/contributing/h263-flv-video.md."
     },
     {
       "id": "decoder.fmvc",
@@ -12786,9 +12796,12 @@
       "id": "decoder.h263",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -12796,7 +12809,8 @@
       "reference": {
         "name": "h263",
         "flags": "V...BD"
-      }
+      },
+      "notes": "Port of the H.263v1 paths of ituh263dec.c (ff_h263_decode_picture_header without PLUSPTYPE, h263_decode_gob_header, ff_h263_resync, h263_decode_dquant, h263_decode_block with the 7+1+6+8 escape and its 8+5+6 level extension, ff_h263_decode_mb for I and P pictures: COD, MCBPC with stuffing, CBPY, DQUANT, 16x16 and 8x8 vectors, intra macroblocks in P pictures, the per-MB end of slice check) and h263dec.c (ff_h263_decode_init, decode_slice, ff_h263_decode_frame) in packages/avcodec/src/h263/decoder.ts, extending the mpeg4 decoder's MPV state, ff_h263_pred_motion, ff_h263_decode_motion, FMT_H263 motion compensation with emulated edges, H.263 intra dequantiser and the NEON (PARTTRANS) / C simple IDCTs; dct_unquantize_h263_inter_c in add_dequant_dct; the luma 16 dummy reference of ff_mpv_alloc_dummy_frames for streams starting with a P picture; GOB headers with GSTUFF at every gob_index. Raw H.263 (-f h263, or an undeclared .h263/.263/.h_263 input starting with a picture start code that h263_probe claims through av_probe_input_buffer2's thresholds once no container probe does; the h263 parser's frame split; AVFMT_NOTIMESTAMPS with the decoder's 30000/1001 clock and SAR 12:11) decodes to rawvideo, framecrc and framemd5 with -frames:v, -bitexact, input -c:v h263, -idct simple and -cpuflags 0. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-flv-video.test.ts: 13 Native-encoded streams at all five sizes with quantisers 1..31, GOB headers from -ps at QCIF/CIF/4CIF, 4MV, intra-only, rate control, one picture and moving crops, probed and declared; framecrc, rawvideo, frame limits, IDCT and decoder options; two streams starting with a P picture). tests/unit/h263-video-decoder.test.ts checks the decoder against an independent restatement on synthetic streams (every macroblock kind, stuffing, DQUANT, GOB headers, escapes with the level extension, PEI) and on the port encoders' output, the parser split and h263_probe. Refused before any output: H.263+ (PLUSPTYPE) pictures, Annex D long vectors, Annex F advanced prediction, Annex G PB-frames (Native decodes them), picture size changes, damaged data Native would conceal (slice mismatches, early ends, the padding-bug heuristics), stream copy, filters, other outputs and the linux-x64 profile. The h263i and h263p decoders are not ported. See docs/contributing/h263-flv-video.md."
     },
     {
       "id": "decoder.h263i",
@@ -20191,7 +20205,9 @@
         "tests/unit/flv.test.ts",
         "tests/differential/flv.test.ts",
         "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
-        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -20202,7 +20218,7 @@
         "kind": "demuxer",
         "flags": "DE"
       },
-      "notes": "flv demuxer: flvdec.c port for the classic subset (flv_probe/live_flv_probe, flv_read_header, onMetaData through amf_get_string/amf_parse_object: duration, videodatarate/audiodatarate as codecpar bit rates, framerate through av_d2q, the %.f/true/false/string values stored in s->metadata; create_stream in tag order; H.264 (codec id 7), AAC, MP3 and PCM/PCM_LE audio (u8/s16le) with the sequence headers as extradata, the sign-extended composition time, skipped empty tags, video info frames and AVC end-of-sequence tags, the AAC AudioPacketTypeMultichannelConfig tag with its empty packet on stream 0, and the previous-tag-size check). demux.c layer: the h264 parser key_frame, packet durations from the SPS VUI timing (h264_parser.c framerate with the x264 build rule, repeat_pict, compute_frame_duration), the mpegaudio parser (with av_parser_init's zeroed ParseContext) and its durations, AAC durations from the decoder frame size after find_stream_info's first decode (container parameters and no durations when the multichannel tag's empty packet pre-empts that decode), PCM durations from the packet size, update_initial_timestamps and update_stream_timings' start time; H.264 without VUI timing inside find_stream_info's read window with guess_pkt_duration from the onMetaData framerate. Routes: -c copy to framecrc/framemd5 (ts_offset, of_streamcopy, the NONSTRICT mux_fixup_ts, ff_interleave_packet_per_dts, guess_pkt_duration) and to FLV (metadata and codecpar bit rates carried as the CLI does), AAC (aac decoder) and MP3 (mp3float) decoding to WAV (PCM codec tags), AIFF, AU and raw PCM. Byte-identical to the pinned reference on FLV files Native muxed from the H.264/AAC/MP3/PCM corpora. Refused: enhanced FLV (FourCC video/audio, multitrack, ModEx), other codecs (flv1, VP6, screen video, ADPCM, Nellymoser, Speex, G.711), script-data subtitle/data streams, AMF dates, codec/parameter changes, repeated sequence headers, size mismatches/resync, truncated tags, in-band SPS/PPS differing from the avcC, H.264 without VUI timing beyond find_stream_info's window or without an onMetaData framerate, streams starting late, PCM decoding, framecrc/framemd5 and fact-chunk WAV of decoded audio (audio_ts_process timestamps), FLV-to-FLV copy without an onMetaData framerate or of VBR MP3 without audiodatarate, MP4/MPEG-TS output from FLV input, live_flv, time selection. See docs/contributing/flv.md. ADPCM (codec id 1, adpcm_swf) audio now decodes to PCM outputs; its copy routes remain refused. See docs/contributing/adpcm-ima-qt-swf-yamaha.md."
+      "notes": "flv demuxer: flvdec.c port for the classic subset (flv_probe/live_flv_probe, flv_read_header, onMetaData through amf_get_string/amf_parse_object: duration, videodatarate/audiodatarate as codecpar bit rates, framerate through av_d2q, the %.f/true/false/string values stored in s->metadata; create_stream in tag order; H.264 (codec id 7), AAC, MP3 and PCM/PCM_LE audio (u8/s16le) with the sequence headers as extradata, the sign-extended composition time, skipped empty tags, video info frames and AVC end-of-sequence tags, the AAC AudioPacketTypeMultichannelConfig tag with its empty packet on stream 0, and the previous-tag-size check). demux.c layer: the h264 parser key_frame, packet durations from the SPS VUI timing (h264_parser.c framerate with the x264 build rule, repeat_pict, compute_frame_duration), the mpegaudio parser (with av_parser_init's zeroed ParseContext) and its durations, AAC durations from the decoder frame size after find_stream_info's first decode (container parameters and no durations when the multichannel tag's empty packet pre-empts that decode), PCM durations from the packet size, update_initial_timestamps and update_stream_timings' start time; H.264 without VUI timing inside find_stream_info's read window with guess_pkt_duration from the onMetaData framerate. Routes: -c copy to framecrc/framemd5 (ts_offset, of_streamcopy, the NONSTRICT mux_fixup_ts, ff_interleave_packet_per_dts, guess_pkt_duration) and to FLV (metadata and codecpar bit rates carried as the CLI does), AAC (aac decoder) and MP3 (mp3float) decoding to WAV (PCM codec tags), AIFF, AU and raw PCM. Byte-identical to the pinned reference on FLV files Native muxed from the H.264/AAC/MP3/PCM corpora. Refused: enhanced FLV (FourCC video/audio, multitrack, ModEx), other codecs (VP6, screen video, Nellymoser, Speex, G.711; FLV1 video and ADPCM audio outside the decode routes noted below), script-data subtitle/data streams, AMF dates, codec/parameter changes, repeated sequence headers, size mismatches/resync, truncated tags, in-band SPS/PPS differing from the avcC, H.264 without VUI timing beyond find_stream_info's window or without an onMetaData framerate, streams starting late, PCM decoding, framecrc/framemd5 and fact-chunk WAV of decoded audio (audio_ts_process timestamps), FLV-to-FLV copy without an onMetaData framerate or of VBR MP3 without audiodatarate, MP4/MPEG-TS output from FLV input, live_flv, time selection. See docs/contributing/flv.md. ADPCM (codec id 1, adpcm_swf) audio now decodes to PCM outputs; its copy routes remain refused. See docs/contributing/adpcm-ima-qt-swf-yamaha.md. FLV1 video (codec id 2, flv_same_video_codec) now demuxes for the FLV1 decode route (decoder.flv); its copy routes refuse it. See docs/contributing/h263-flv-video.md."
     },
     {
       "id": "demuxer.frm",
@@ -20505,9 +20521,12 @@
       "id": "demuxer.h263",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -20516,7 +20535,8 @@
         "name": "h263",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Port of libavformat/h263dec.c (h263_probe) and the raw h263 demuxer of rawdec.c (AVSTREAM_PARSE_FULL_RAW with the h263 parser's split, AVFMT_NOTIMESTAMPS, 1/1200000 time base, 25 fps avg_frame_rate) for decoding with the h263 decoder to rawvideo, framecrc and framemd5: -f h263, or undeclared .h263/.263/.h_263 inputs starting with a picture start code that the probe claims under av_probe_input_buffer2's growing buffers and thresholds once no registered container probe does (streams with leading bytes need -f h263). Stream copy and other outputs of raw H.263 input are refused. See decoder.h263 and docs/contributing/h263-flv-video.md."
     },
     {
       "id": "demuxer.h264",
@@ -26190,9 +26210,14 @@
       "id": "encoder.flv",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts",
+        "tests/unit/h263-video-encoder.test.ts",
+        "tests/differential/h263-video-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26200,7 +26225,8 @@
       "reference": {
         "name": "flv",
         "flags": "V....D"
-      }
+      },
+      "notes": "Port of flvenc.c (ff_flv_encode_picture_header: escape format 1, the picture_number * 30 * time_base.num / time_base.den temporal reference, the size codes 2..6 and the 8-bit/16-bit custom sizes, deblocking flag 1) and flv2_encode_ac_esc on the h263 encoder (packages/avcodec/src/h263/encoder.ts FlvVideoEncoder: h263_encode_mb, the mpeg4 encoder's mpegvideo_enc core) with the AV_CODEC_ID_FLV1 switches of ff_mpv_encode_init and ff_h263_encode_init: unrestricted vectors with draw_edges-padded references, min/max_qcoeff -1023/1023 (no qscale-3 lift), one slice, no GOBs, any size up to 65535x65535 (odd sizes included). lavfi sources and declared rawvideo input encode to the flv muxer (.flv, -f flv, its default video codec) with the default rate control, -q:v, -b:v, -g, -qmin/-qmax, -flags +qscale/+bitexact/+aic/+global_header, -bitexact/-fflags +bitexact (no encoder tag), -threads, -r, -frames:v, -t and -cpuflags 0: FLV_CODECID_H263 tags with the key/inter frame type, onMetaData with width, height, videodatarate, framerate, videocodecid 2 and the backfilled duration and filesize, no end-of-sequence tag. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-flv-video.test.ts: 18 lavfi source commands at six sizes and rates, 15 moving rawvideo fixtures with long vectors, 11-bit escapes at quantiser 1, odd and 16-bit sizes and rate control, 25 option commands plus -cpuflags 0, Native framemd5 decodes of the outputs, the Node CLI launcher). Native's ff_mpv_encode_init failures are reproduced with message and status (FLV does not support resolutions above 16bit, B-frames, qpel, interlacing, closed GOP 176, low delay, qmin/qmax). Refused before any output: -flags +mv4 (four-vector macroblocks), trellis, -mbd bits/rd, two-pass, VBV and the other non-default mpegvideo options, -obmc/-mb_info/-flvflags, muxers other than flv, full-range input and the linux-x64 profile. See docs/contributing/h263-flv-video.md."
     },
     {
       "id": "encoder.g722",
@@ -26321,7 +26347,7 @@
         "name": "h263",
         "flags": "V....D"
       },
-      "notes": "Port of ituh263enc.c (h263_encode_picture_header for H.263v1, h263_encode_mb for I/P macroblocks, h263_encode_block with the 8-bit intra DC clamped to 1..254 and 128 coded as 0xff, ff_h263_rl_inter with the 7+1+6+8 escape) and the AV_CODEC_ID_H263 branches of mpegvideo_enc.c on the mpeg4 encoder's core (packages/avcodec/src/h263/encoder.ts subclassing src/mpeg4/encoder.ts through MpegVideoEncoderVariant): baseline H.263 (no annexes) I/P pictures from yuv420p at 128x96, 176x144, 352x288, 704x576 and 1408x1152, restricted vectors with f_code 1 (longer vectors become intra), no flip-flop rounding, the MPEG-1 DC scale, coefficients clipped to -127..127, qscale 3 for rate-controlled I pictures, skipped P macroblocks, one slice context (no GOB headers), the default -b:v rate control or -q:v, -g with intra-only 0/1 and the 600 clamp, temporal references from the 1800000/60060 clock. Native's ff_mpv_encode_init failures are reproduced with message, status and order: other picture sizes ('The specified picture size of WxH is not valid for the H.263 codec', 234), multiples of 4, above 2048x1152, -bf above 0 ('B-frames not supported by codec'), negative -bf, qpel, OBMC with mbd, interlacing, closed GOP (176), low delay, qmin/qmax. Refused before any output: -obmc 1, -mb_info, +mv4, two-pass, trellis, mbd bits/rd, -ps, VBV, -qmax above 31, codec flags other than bitexact/aic/global_header (no effect on h263), full-range input, the linux-x64 profile, and the h263p and flv encoders. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
+      "notes": "Port of ituh263enc.c (h263_encode_picture_header for H.263v1, h263_encode_mb for I/P macroblocks, h263_encode_block with the 8-bit intra DC clamped to 1..254 and 128 coded as 0xff, ff_h263_rl_inter with the 7+1+6+8 escape) and the AV_CODEC_ID_H263 branches of mpegvideo_enc.c on the mpeg4 encoder's core (packages/avcodec/src/h263/encoder.ts subclassing src/mpeg4/encoder.ts through MpegVideoEncoderVariant): baseline H.263 (no annexes) I/P pictures from yuv420p at 128x96, 176x144, 352x288, 704x576 and 1408x1152, restricted vectors with f_code 1 (longer vectors become intra), no flip-flop rounding, the MPEG-1 DC scale, coefficients clipped to -127..127, qscale 3 for rate-controlled I pictures, skipped P macroblocks, one slice context (no GOB headers), the default -b:v rate control or -q:v, -g with intra-only 0/1 and the 600 clamp, temporal references from the 1800000/60060 clock. Native's ff_mpv_encode_init failures are reproduced with message, status and order: other picture sizes ('The specified picture size of WxH is not valid for the H.263 codec', 234), multiples of 4, above 2048x1152, -bf above 0 ('B-frames not supported by codec'), negative -bf, qpel, OBMC with mbd, interlacing, closed GOP (176), low delay, qmin/qmax. Refused before any output: -obmc 1, -mb_info, +mv4, two-pass, trellis, mbd bits/rd, -ps, VBV, -qmax above 31, codec flags other than bitexact/aic/global_header (no effect on h263), full-range input, the linux-x64 profile, and the h263p encoder (the flv encoder built on this one is encoder.flv). Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/h263-video-encoder.test.ts: 18 lavfi source commands over six sources at the five picture sizes with fixed quantizer, rate control and GOP; 23 moving rawvideo fixtures (mandelbrot, life, testsrc2, cellauto, scrolling crops with vectors beyond the +-16 pixel range, noise at quantizer 1, flat 0/2/128/253/255 blocks for the DC clamp and the 0xff code) at all five sizes; 20 raw h263/MOV/3GP/3G2 commands; 41 option commands; 9 -flags +qscale commands without a usable -q:v, coded at the fixed global_quality 0 like ff_mpv_encode_init; 10 conversion and scaling commands; 22 raw outputs also decoded by Native and compared as framemd5; 29 Native failure statuses; 21 refusals plus the linux-x64 profile; 5 Node CLI launcher commands). tests/unit/h263-video-encoder.test.ts checks the bitstream with an independent baseline H.263 decoder. Details in docs/contributing/h263-video-encoder.md."
     },
     {
       "id": "encoder.h263p",
@@ -38568,7 +38594,9 @@
         "tests/unit/flv.test.ts",
         "tests/differential/flv.test.ts",
         "tests/unit/adpcm-ima-qt-swf-yamaha.test.ts",
-        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts"
+        "tests/differential/adpcm-ima-qt-swf-yamaha.test.ts",
+        "tests/unit/h263-video-decoder.test.ts",
+        "tests/differential/h263-flv-video.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -38579,7 +38607,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "flv muxer: flvenc.c port for the classic subset with the default flvflags and no_sequence_end/no_metadata/no_duration_filesize: the FLV header, the onMetaData tag (duration and filesize backfilled from a measuring pass since the output is written sequentially; width/height from the decoder-reported SPS, videodatarate/audiodatarate from the codecpar bit rates, framerate from avg_frame_rate, codec ids, audiosamplerate/audiosamplesize/stereo, then the input metadata minus the reserved keys, with the CLI's metadata copy, creation_time/company/product removals and the Lavf encoder tag or its bitexact removal), the AVC (avcC) and AAC sequence headers, the AudioPacketTypeMultichannelConfig tag for native-order AAC layouts other than mono/stereo, get_audio_flags for AAC/MP3/pcm_s16le/pcm_u8 with its sample-rate failures (Native message, exit 178), AVC NALU tags with composition times, the DTS-order/packet-size/ADTS checks and the AVC end-of-sequence tags. mux.c/CLI layer: codec tags, of_streamcopy, mux_fixup_ts (av_rescale_delta, AVFMT_TS_NONSTRICT), guess_pkt_duration, ff_interleave_packet_per_dts with stable equal-DTS order and the 10 s max_interleave_delta, avoid_negative_ts MAKE_NON_NEGATIVE. Routes: MP4/MOV H.264 (h264 parser key flags) + AAC (first frame decoded for the find_stream_info sample rate and layout), MP3 files (ID3 metadata), FLV input remux, and the registry's flv descriptor for WAV/raw PCM (pcm_s16le/pcm_u8 copy or encoding; default adpcm_swf refused). Byte-identical to pinned Native on the API and Node CLI launcher for the 26 frozen H.264 MP4 inputs, H.264+AAC at 10 rates and layouts, long and outlasting A/V files, the 26 AAC and all MP3 fixtures (the non-FLV rates fail like Native), WAV/raw PCM at 6 rates, flvflags and bitexact spellings. Refused before output: encoding, add_keyframe_index, aac_seq_header_detect, -metadata/-muxdelay and other muxing options, bitstream filters, pipe/RTMP output, enhanced FLV codecs (HEVC, AV1, VP9, Opus, FLAC, AC-3) and multitrack, MPEG-4 part 2 and other video, non-AAC MP4 audio, SBR/PS AAC, MP2/MP1, MP4 udta metadata, PCM other than s16le/u8 or above two channels, Matroska/Ogg/MPEG-TS/FLAC inputs. See docs/contributing/flv.md. adpcm_swf encoding (codec id 1, also the muxer's default audio codec) is byte-exact on the scope in docs/contributing/adpcm-ima-qt-swf-yamaha.md."
+      "notes": "flv muxer: flvenc.c port for the classic subset with the default flvflags and no_sequence_end/no_metadata/no_duration_filesize: the FLV header, the onMetaData tag (duration and filesize backfilled from a measuring pass since the output is written sequentially; width/height from the decoder-reported SPS, videodatarate/audiodatarate from the codecpar bit rates, framerate from avg_frame_rate, codec ids, audiosamplerate/audiosamplesize/stereo, then the input metadata minus the reserved keys, with the CLI's metadata copy, creation_time/company/product removals and the Lavf encoder tag or its bitexact removal), the AVC (avcC) and AAC sequence headers, the AudioPacketTypeMultichannelConfig tag for native-order AAC layouts other than mono/stereo, get_audio_flags for AAC/MP3/pcm_s16le/pcm_u8 with its sample-rate failures (Native message, exit 178), AVC NALU tags with composition times, the DTS-order/packet-size/ADTS checks and the AVC end-of-sequence tags. mux.c/CLI layer: codec tags, of_streamcopy, mux_fixup_ts (av_rescale_delta, AVFMT_TS_NONSTRICT), guess_pkt_duration, ff_interleave_packet_per_dts with stable equal-DTS order and the 10 s max_interleave_delta, avoid_negative_ts MAKE_NON_NEGATIVE. Routes: MP4/MOV H.264 (h264 parser key flags) + AAC (first frame decoded for the find_stream_info sample rate and layout), MP3 files (ID3 metadata), FLV input remux, and the registry's flv descriptor for WAV/raw PCM (pcm_s16le/pcm_u8 copy or encoding; default adpcm_swf refused). Byte-identical to pinned Native on the API and Node CLI launcher for the 26 frozen H.264 MP4 inputs, H.264+AAC at 10 rates and layouts, long and outlasting A/V files, the 26 AAC and all MP3 fixtures (the non-FLV rates fail like Native), WAV/raw PCM at 6 rates, flvflags and bitexact spellings. Refused before output: encoding, add_keyframe_index, aac_seq_header_detect, -metadata/-muxdelay and other muxing options, bitstream filters, pipe/RTMP output, enhanced FLV codecs (HEVC, AV1, VP9, Opus, FLAC, AC-3) and multitrack, MPEG-4 part 2 and other video, non-AAC MP4 audio, SBR/PS AAC, MP2/MP1, MP4 udta metadata, PCM other than s16le/u8 or above two channels, Matroska/Ogg/MPEG-TS/FLAC inputs. See docs/contributing/flv.md. adpcm_swf encoding (codec id 1, also the muxer's default audio codec) is byte-exact on the scope in docs/contributing/adpcm-ima-qt-swf-yamaha.md. FLV1 video encoded by the flv encoder (encoder.flv, the muxer's default video codec) is written with one-byte tag headers, videocodecid 2 and no sequence header or end-of-sequence tag, byte-exact on the scope in docs/contributing/h263-flv-video.md."
     },
     {
       "id": "muxer.framecrc",

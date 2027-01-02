@@ -24,6 +24,9 @@ av_d2q and av_reduce. Copyright (c) 2003 The FFmpeg Project.
 LGPL-2.1-or-later. See ../../LICENSES/LGPL-2.1-or-later.txt. The original source and full notices remain in the
 pinned upstream submodule. This is a scoped TypeScript adaptation that does not execute or link FFmpeg at runtime.
 Enhanced FLV (HEVC, VVC, AV1, VP9, Opus, FLAC, AC-3 and E-AC-3 FourCC codecs, multitrack, ModEx, colorInfo
-metadata), flv1/VP6/screen video, ADPCM/Nellymoser/Speex/G.711 audio, the add_keyframe_index and
+metadata), VP6/screen video, ADPCM/Nellymoser/Speex/G.711 audio, the add_keyframe_index and
 aac_seq_header_detect flags, onTextData/onCaption subtitle and data streams, AMF dates, the keyframe index and
 seeking, resynchronisation, concatenated files, broken tag sizes and the live_flv and kux demuxers are not adapted.
+FLV1 (FLV_CODECID_H263, Sorenson Spark) video is demuxed (flv_set_video_codec, flv_same_video_codec) and muxed
+(flv_video_codec_ids, the one-byte video tag header of flv_write_packet, videocodecid 2 in write_metadata) without a
+sequence header or end-of-sequence tag.

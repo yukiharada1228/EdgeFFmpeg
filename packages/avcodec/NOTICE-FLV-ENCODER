@@ -1,0 +1,26 @@
+The Sorenson Spark (FLV1) video encoder (FlvVideoEncoder in src/h263/encoder.ts) adapts
+the pinned FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/flvenc.c: ff_flv_encode_picture_header (the 17-bit start code, escape
+  format 1, the temporal reference picture_number * 30 * time_base.num /
+  time_base.den, the picture size codes with 8-bit and 16-bit custom sizes, the
+  picture type, the deblocking flag, the quantizer). Copyright (c) 2003 The FFmpeg
+  Project.
+- libavcodec/ituh263enc.c: flv2_encode_ac_esc (the 7-bit and 11-bit escapes of
+  h263_encode_block) and the AV_CODEC_ID_FLV1 case of ff_h263_encode_init
+  (min_qcoeff/max_qcoeff -1023/1023). Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2001 Juan J. Sierralta P; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo_enc.c: the AV_CODEC_ID_FLV1 branches of ff_mpv_encode_init
+  (the 16-bit size limit, unrestricted vectors, no GOB headers, low delay).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+
+The macroblock syntax is the h263 encoder's (NOTICE-H263-ENCODER) and the mpegvideo_enc
+core the mpeg4 encoder's (NOTICE-MPEG4-ENCODER).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+Four-vector macroblocks, trellis quantization, RD macroblock decisions, two-pass
+encoding, adaptive quantization and the other non-default mpegvideo options are not
+ported.

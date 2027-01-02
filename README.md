@@ -224,6 +224,10 @@ Matroska byte-exact with native, also as the default video codec of those muxers
 The [h263 (baseline H.263) encoder](docs/contributing/h263-video-encoder.md) subclasses
 that core for the five standard picture sizes (restricted vectors, the FLC intra DC, the
 H.263 run-level escape) and writes raw `.h263`, `.3gp`/`.3g2` and MOV byte-exact with native.
+The [h263 and flv (Sorenson Spark) decoders and the flv encoder](docs/contributing/h263-flv-video.md)
+extend the mpeg4 decoder and the h263 encoder: baseline H.263 (raw `.h263`, probed or `-f h263`)
+and FLV1 video in FLV files decode to rawvideo, framecrc and framemd5, and lavfi or rawvideo
+input encodes to `.flv` (the flv muxer's default codec), byte-exact with native.
 The [MPEG program stream muxers](docs/contributing/mpegps-muxer.md) (`mpeg`, `vob`, `dvd`,
 `svcd`, `vcd`) port mpegenc.c and write `.mpg`/`.vob`/`.dvd` byte-exact with native for
 encoded MPEG-1/2 video (alone or with mp2 audio from a WAV input), mp2 and AC-3 encodes of

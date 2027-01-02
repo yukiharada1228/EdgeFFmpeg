@@ -46,6 +46,7 @@ import {routeVp8Ivf} from './vp8-ivf.js';
 import {routeProresMov} from './prores-mov.js';
 import {routeMpeg4Video} from './mpeg4-video-input.js';
 import {routeDvInput} from './dv-input.js';
+import {routeH263Video} from './h263-video-input.js';
 import {routeWebpInput} from './webp-input.js';
 import {routeTiffInput} from './tiff-input.js';
 import {probeImageCodecPipe,routeImageCodecInput} from './image-codec-input.js';
@@ -349,6 +350,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
           }
         }
       }
+      // H.263 (h263dec.c) and FLV1 (flvdec.c): -f h263, or one undeclared input h263_probe claims once the container and raw
+      // video probes above declined, and FLV inputs (declared or probed) whose video stream is FLV1, decoded to
+      // rawvideo/framecrc/framemd5. Other files and commands fall through (FLV H.264/audio to the FLV routes below).
+      {const routed=await routeH263Video(command,context,{pixelArithmetic});if(routed)return routed;}
       // ADTS output (-f adts, .aac/.adts) is AAC stream copy from MP4/MOV inputs; other requests are refused before any I/O.
       if(adtsOutputRequested(command)){
         // The adts muxer's default (or an explicit -c:a aac) encoder is the native aac encoder: PCM inputs are encoded; a
