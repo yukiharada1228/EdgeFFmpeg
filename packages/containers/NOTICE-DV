@@ -11,9 +11,21 @@ support (c) 2006 Daniel Maas; DVCPRO HD support by Daniel Maas and Roman
 Shaposhnik. The profiles come from ../avcodec/src/dv/profile.ts
 (../avcodec/NOTICE-DV).
 
+The raw DV muxer in src/dv/mux.ts adapts libavformat/dvenc.c of the same
+sources: dv_init_mux (the stream checks and their messages),
+dv_audio_frame_size, dv_aaux_packs_dist, dv_write_pack (timecode, AAUX source
+and control, recording date and time), dv_inject_audio, dv_inject_metadata,
+dv_assemble_frame with its per-stream FIFOs and dv_write_header's default
+timecode, with av_timecode_get_smpte_from_framenum/av_timecode_get_smpte of
+libavutil/timecode.c. Copyright (c) 2003 Roman Shaposhnik; 50 Mbps (DVCPRO50)
+support (c) 2006 Daniel Maas; DVCPRO HD support by Daniel Maas and Roman
+Shaposhnik; timecode code (c) 2006 Smartjog S.A.S, Baptiste Coudurier and
+(c) 2011-2012 Smartjog S.A.S, Clement Boesch.
+
 All of these sources are licensed under GNU Lesser General Public License version
 2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
 the pinned upstream submodule.
 
-dv_read_timecode (the timecode metadata), dv_read_seek/ff_dv_ts_reset and the
-DV muxer are not ported.
+dv_read_timecode (the timecode metadata) and dv_read_seek/ff_dv_ts_reset are not
+ported; the muxer's creation_time and timecode metadata are refused by the CLI
+route.

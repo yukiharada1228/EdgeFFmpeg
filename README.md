@@ -245,6 +245,10 @@ The [dvvideo decoder and the raw DV demuxer](docs/contributing/dv.md) port dvdec
 dv_profile.c and the 2-4-8 IDCT for every DV profile (DV25 NTSC 4:1:1 and PAL 4:2:0,
 DVCPRO25, DVCPRO50 and DVCPRO HD) and libavformat/dv.c with the embedded 16-bit and 12-bit
 PCM audio, and decode `.dv` files to rawvideo, framecrc and framemd5 byte-exact with native.
+The [dvvideo encoder and the raw DV muxer](docs/contributing/dv-encoder-muxer.md) port dvenc.c
+(DCT mode choice, class and quantiser search, the three-pass AC spill) and libavformat/dvenc.c,
+and encode declared rawvideo in the PAL DV25 4:2:0 and DVCPRO50 4:2:2 profiles, with
+interleaved pcm_s16le audio, to `.dv`, framemd5, framecrc and raw packets byte-exact with native.
 The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md) port vp8.c,
 vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
 WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`

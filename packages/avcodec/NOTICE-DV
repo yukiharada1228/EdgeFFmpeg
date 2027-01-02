@@ -32,8 +32,34 @@ commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
   in-place idsp.idct followed by put_block_8x4 clips exactly like the put of
   the same IDCT, which is what src/dv/decoder.ts uses.
 
+The DV video encoder (dvvideo) in src/dv/encoder.ts adapts, from the same pinned
+sources:
+
+- libavcodec/dvenc.c: dvvideo_encode_init (the av_dv_codec_profile2 profile
+  choice and the fdct/fdct248/ildct_cmp selection), dv_guess_dct_mode,
+  dv_weight_88/dv_weight_248, dv_set_class_number_sd (the improved class
+  thresholds and the unsigned quant_deadzone test), dv_init_enc_block,
+  dv_guess_qnos (the per-area requantisation with its run-length bookkeeping
+  and the final coefficient pruning), dv_encode_ac (the three spill passes),
+  dv_encode_video_segment, dv_write_pack, dv_write_dif_id, dv_write_ssyb_id,
+  dv_format_frame and dvvideo_encode_frame. Copyright (c) 2003 Roman
+  Shaposhnik; quant_deadzone code and fixes sponsored by NOA GmbH.
+- libavcodec/dv_tablegen.h (dv_vlc_map_tableinit without CONFIG_SMALL).
+  Copyright (c) 2010 Reimar Doeffinger.
+- libavcodec/dv_profile.c (av_dv_codec_profile2; the file carries no
+  individual copyright line).
+- libavcodec/jfdctint_template.c (ff_fdct248_islow_8). Copyright (C)
+  1991-1996, Thomas G. Lane (the Independent JPEG Group's software). The 8x8 forward DCTs (ff_fdct_neon and
+  ff_jpeg_fdct_islow_8) are shared with the MJPEG encoder (NOTICE-MJPEG).
+- libavcodec/me_cmp.c (vsad_intra8_c, which vsad_intra8_neon equals).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael
+  Niedermayer. libavcodec/pixblockdsp.c (get_pixels_8_c; no individual
+  copyright line).
+
 All of these sources are licensed under GNU Lesser General Public License version
 2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
 the pinned upstream submodule.
 
-lowres decoding and the DV encoder are not ported.
+lowres decoding, the 4:1:1 and DVCPRO HD encoder paths (dv_set_class_number_hd,
+dv100_actual_quantize, dv_guess_qnos_hd, dv_revise_cnos) and the fastint/faan
+forward DCTs are not ported.

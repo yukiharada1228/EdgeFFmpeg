@@ -257,6 +257,7 @@ These requests are dispatched before the PCM path and own their whole pipeline, 
 - ASF/WMV stream copy to framecrc (`asf/copy.ts`, routed by `-f asf` or the ASF header GUID; see [ASF support](asf-support.md));
 - WMA v1/v2 encoding of PCM WAV into the asf muxer or framecrc/framemd5 (`wma-encode.ts`, routed by `-c:a wmav1`/`wmav2`, `-f asf` or a `.asf`/`.wma`/`.wmv` output; see [WMA encoders and ASF muxer](wma-encoder-asf-muxer.md));
 - raw DV decoded to rawvideo/framecrc/framemd5 with its pcm_s16le audio (`dv-input.ts` over `containers/src/dv/demux.ts`, routed by `-f dv` or a `dv_probe` score of 75; see [DV decoder and demuxer](dv.md));
+- dvvideo encoding of declared rawvideo (plus an optional declared s16le input) into the dv muxer or framemd5/framecrc/rawvideo (`dv-output.ts` over `avcodec/src/dv/encoder.ts` and `containers/src/dv/mux.ts`, routed by `-c:v dvvideo` or a dv output; see [DV video encoder and the raw DV muxer](dv-encoder-muxer.md));
 - rawvideo (`raw-video.ts`, `simple-multi-video.ts`);
 - image2pipe/BMP (`bmp-stream.ts`);
 - `-filter_complex` video.

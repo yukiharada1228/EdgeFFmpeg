@@ -11,7 +11,7 @@ This ports the pinned FFmpeg 9.0.2 `dvvideo` decoder and the raw `dv` demuxer (c
 
 Notices: `packages/avcodec/NOTICE-DV`, `packages/containers/NOTICE-DV`, `packages/avformat/NOTICE-DV`.
 
-Capabilities, all three `partial`: `decoder.dvvideo`, `codec.dvvideo` (decoding only; `encoder.dvvideo` stays unimplemented), `demuxer.dv` (`muxer.dv` stays unimplemented).
+Capabilities, all three `partial`: `decoder.dvvideo`, `codec.dvvideo`, `demuxer.dv`. The SD 4:2:0/4:2:2 encoder (`encoder.dvvideo`) and the muxer (`muxer.dv`) are described in [DV video encoder and the raw DV muxer](dv-encoder-muxer.md).
 
 ## Code
 
@@ -45,7 +45,7 @@ Capabilities, all three `partial`: `decoder.dvvideo`, `codec.dvvideo` (decoding 
   - Both DV100 720p half-frames use the `dv_calculate_mb_xy` displacement.
 - Frame properties: the sample aspect ratio comes from the VAUX source control pack (16:9 when the aspect field is 2, or 7 with APT 0), and so do the interlace and field-order flags. Native decodes in slice and frame threads, but each video segment is independent, so threading does not change the pictures.
 
-Not ported: `lowres` and the encoder.
+Not ported: `lowres`. The encoder is in [DV video encoder and the raw DV muxer](dv-encoder-muxer.md).
 
 ## Demuxer and the CLI path
 

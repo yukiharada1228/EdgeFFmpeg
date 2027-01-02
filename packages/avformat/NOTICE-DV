@@ -16,6 +16,17 @@ src/dv-input.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
   rawvideo, framecrc and framemd5 muxers. Copyright (c) 2000-2003 Fabrice
   Bellard and contributors.
 
+src/dv-output.ts adapts, from the same pinned sources: libavformat/rawdec.c
+(the rawvideo demuxer frames), libavformat/pcm.c and pcmdec.c
+(ff_pcm_default_packet_size, the s16le demuxer defaults), libavcodec/dv_profile.c
+through ../avcodec/src/dv/encoder.ts (../avcodec/NOTICE-DV), the dv muxer of
+../containers/src/dv/mux.ts (../containers/NOTICE-DV), libavcodec/fdctdsp.c and
+libavcodec/aarch64/fdctdsp_init_aarch64.c / libavcodec/x86/fdctdsp_init.c (the
+dct and cpuflags choice), libavcodec/options_table.h (flags, dct, ildctcmp) and
+libavformat/mux.c (ff_interleave_packet_per_dts) in front of the dv, framecrc,
+framemd5 and rawvideo muxers. Copyright (c) 2000-2003 Fabrice Bellard and
+contributors.
+
 All of these sources are licensed under GNU Lesser General Public License version
 2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
 the pinned upstream submodule.

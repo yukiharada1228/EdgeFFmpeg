@@ -402,8 +402,17 @@ its bit spill and STA concealment, the 2-4-8 IDCT, DV100 field macroblocks and e
 placement. The raw DV demuxer (libavformat/dv.c) adds the embedded 16-bit and 12-bit PCM
 audio with its timestamp resynchronisation; `.dv` input decodes to rawvideo, framecrc and
 framemd5 (video plus the pcm_s16le audio, with -map and the sync-queue frame limits)
-byte-exact with the reference. The encoder, the muxer, stream copy, filters, seeking and
-profile or aspect changes mid-stream are refused. See [DV decoder and demuxer](dv.md).
+byte-exact with the reference. Stream copy, filters, seeking and profile or aspect changes
+mid-stream are refused. See [DV decoder and demuxer](dv.md).
+The dvvideo encoder ports dvenc.c for the SD 4:2:0 (PAL DV25) and 4:2:2 (DVCPRO50 NTSC and
+PAL) profiles: the vsad interlaced-DCT choice with the 2-4-8 forward DCT, the class and
+quant_deadzone rules, the qno search with its coefficient pruning and the three-pass AC spill,
+over the NEON or C 8x8 forward DCT. The raw DV muxer (libavformat/dvenc.c) adds the timecode,
+recording date and AAUX packs and the shuffled pcm_s16le audio at 48/44.1/32 kHz. Declared
+rawvideo (plus an optional s16le input) encodes to `.dv`, framemd5, framecrc and raw packets
+byte-exact with the reference; the 4:1:1 and DVCPRO HD profiles, fallback frame rates,
+conversions and Native's mid-file muxer sync failures are refused. See
+[DV video encoder and the raw DV muxer](dv-encoder-muxer.md).
 The VP8 decoder ports the VP8 paths of vp8.c (segmentation with kept maps, loop filter
 deltas, token partitions, golden/altref references with sign bias, split motion vectors,
 the normal and simple loop filters, six-tap and bilinear prediction, invisible frames),
