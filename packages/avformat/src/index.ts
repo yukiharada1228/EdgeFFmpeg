@@ -7,6 +7,7 @@ export type {QoiBackendConfiguration} from './qoi-stream.js';
 import {createQoiBackend} from './qoi-stream.js';
 import {parseNativeFloatOption} from './native-float-option.js';
 import {probeQoiInput} from './qoi-probe.js';
+import {executeProresOutput,wantsProresOutput} from './prores-output.js';
 import {probePbmInput} from './pbm-probe.js';
 import {createPbmBackend} from './pbm-stream.js';
 import type {PngBackendConfiguration} from './png-options.js';
@@ -107,6 +108,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         }
         return (qoi?createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration):pbm?createPbmBackend(pixelArithmetic,numericProfile):png?createPngBackend(pixelArithmetic,numericProfile,pngConfiguration):createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile)).execute(command,context);
       }
+      if(wantsProresOutput(command))return executeProresOutput(command,context,numericProfile);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='rawvideo')&&command.outputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
@@ -460,3 +462,5 @@ export {createVideoEncoderSync} from './video-output/sync.js';
 export type {VideoSyncMode,SyncFrame,SyncRun} from './video-output/sync.js';
 export {videoEncoderSyncCheckpointBytes} from './video-output/sync-checkpoint.js';
 export type {VideoSyncPayloadCodec,VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './video-output/sync-checkpoint.js';
+
+export {executeProresOutput,wantsProresOutput,parseProresProfileOption,parseProresCodecFlags,proresReferenceCodecIdent} from './prores-output.js';

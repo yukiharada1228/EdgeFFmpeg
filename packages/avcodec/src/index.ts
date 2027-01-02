@@ -144,3 +144,7 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+/** ProRes encoder (prores / prores_aw, Anatoliy) for 10-bit planar 4:2:2/4:4:4(+alpha) frames. */
+export {createProresEncoder,ProresError,PRORES_PROFILE_UNKNOWN} from './prores/encoder.js';
+export type {ProresEncoder,ProresEncoderOptions,ProresEncoderInfo,ProresPixelFormat,ProresProfile,ProresCodecTag,ProresErrorCode} from './prores/encoder.js';

@@ -1,0 +1,39 @@
+ProRes encoder (prores / prores_aw): src/prores/encoder.ts adapts FFmpeg
+libavcodec/proresenc_anatoliy.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+Copyright (c) 2011 Anatoliy Wasserman
+Copyright (c) 2012 Konstantin Shishkov
+LGPL-2.1-or-later. See COPYING.LGPLv2.1.
+
+src/prores/data.ts copies the scan orders and VLC codebook tables of
+libavcodec/proresdata.c and proresdata.h at the same commit:
+Copyright (c) 2010-2011 Maxim Poliakovski
+LGPL-2.1-or-later.
+
+src/prores/fdct.ts adapts the BIT_DEPTH 10 instantiation of
+libavcodec/jfdctint_template.c (ff_jpeg_fdct_islow_10, selected by
+libavcodec/fdctdsp.c for bits_per_raw_sample 10 on every architecture),
+LGPL-2.1-or-later as part of FFmpeg. This software is based in part on the
+work of the Independent JPEG Group. The IJG notice carried by the upstream
+file reads in part: "This software is copyright (C) 1991-1996, Thomas G.
+Lane. All Rights Reserved except as specified below. Permission is hereby
+granted to use, copy, modify, and distribute this software (or portions
+thereof) for any purpose, without fee, subject to these conditions ...".
+The complete IJG conditions remain in the pinned upstream source file;
+changes from the original are the TypeScript restatement of the integer
+arithmetic (Math.imul/|0 for the int32 and unsigned products, Int16Array
+stores for the int16_t results) described in the file header.
+
+Scope of the adaptation: yuv422p10le (profiles 0-3), yuv444p10le and
+yuva444p10le (profiles 4-5) frames with little-endian 16-bit words read as
+int16 exactly like get(); the per-slice rate control, edge fill (including the
+alpha path's double shift of the replicated last column), DC/AC VLC coding,
+alpha run/difference coding, picture and frame headers and the interlaced
+(AV_CODEC_FLAG_INTERLACED_DCT) two-field path are ported literally. Interlaced
+heights whose field macroblock rows would read outside the picture natively
+(a multiple of 16 that is not a multiple of 32, or odd heights whose top field
+leaves an empty fill row) are refused, because the reference output there is
+not defined by the frame. The TypeScript code owns its packets, validates
+frame storage and checks an explicit packet budget and cancellation. No native
+FFmpeg runtime dependency is introduced. The prores_ks encoder is not part of
+this adaptation.

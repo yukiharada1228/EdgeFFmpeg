@@ -30,6 +30,9 @@ export {planMp4Copy} from './mp4/copy-plan.js';
 export type {Mp4MuxOptions} from './mp4/mux.js';
 export type {Mp4MuxTrack,Mp4MuxSample} from './mp4/mux-metadata.js';
 
+export {muxMovVideo,buildMovVideoMoov,movChunkPlan,MovMuxError} from './mov/video-mux.js';
+export type {MovVideoStream,MovVideoMuxOptions} from './mov/video-mux.js';
+
 export {openBmpStream,BmpStreamError} from './bmp-stream.js';
 export type {BmpStreamOptions} from './bmp-stream.js';
 

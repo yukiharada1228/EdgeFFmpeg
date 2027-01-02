@@ -1,0 +1,26 @@
+MOV single video track muxer: src/mov/video-mux.ts adapts the MODE_MOV
+paths of FFmpeg libavformat/movenc.c at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+Copyright (c) 2003 Thomas Raivio
+Copyright (c) 2004 Gildas Bazin
+Copyright (c) 2009 Baptiste Coudurier
+LGPL-2.1-or-later. See packages/containers/COPYING.LGPLv2.1.
+
+Ported layout: mov_write_ftyp_tag ("qt  "), the wide/mdat placeholder pair,
+mov_write_moov_tag with mvhd, tkhd, edts/elst (zero start), mdhd (language
+32767), the mhlr/dhlr handlers with pascal-string names, vmhd, dinf/dref,
+stsd with mov_write_video_tag (FFMP vendor, normal temporal/spatial quality,
+compressor name from the stream encoder metadata, bits_per_coded_sample depth,
+fiel for known field orders), stts, stsc, stsz (constant or table), stco from
+build_chunks (1 MiB chunks), and the udta software string unless
+AVFMT_FLAG_BITEXACT. Movie and track clocks follow mov_init (av_gcd_q movie
+timescale bounded below by MOV_TIMESCALE; track timescale doubled until at
+least 10000).
+
+Scope: one keyframe-only video stream whose packets are contiguous from pts 0
+with duration 1 in the stream time base and whose sizes are planned before the
+sequential write (the mdat size precedes the payload). Colour (colr), pasp,
+clap, gama, metadata, version-1 (64-bit) duration boxes, co64 and 64-bit mdat
+sizes, edit delays, multiple tracks and fragmentation are refused or outside
+this adaptation. Output commits only after the complete moov is written; any
+validation failure aborts the WriteHandle.

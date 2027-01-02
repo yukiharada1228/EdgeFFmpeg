@@ -26539,9 +26539,13 @@
       "id": "encoder.prores",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/prores-encoder.test.ts",
+        "tests/unit/mov-video-mux.test.ts",
+        "tests/differential/prores-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26549,15 +26553,20 @@
       "reference": {
         "name": "prores",
         "flags": "VF...D"
-      }
+      },
+      "notes": "ProRes encoder (Anatoliy, proresenc_anatoliy.c; prores and prores_aw are the same FFCodec and produce identical packets, only the stream encoder metadata differs). Inputs: yuv422p10le with profiles 0-3 (apco/apcs/apcn/apch, default 2) and yuv444p10le/yuva444p10le with profiles 4-5 (ap4h/ap4x, default 4; yuva444p10le codes the 16-bit alpha channel and sets bits_per_coded_sample 32). Ported literally: int16 sample reads of the little-endian words (values above 1023 follow Native), the 10-bit ff_jpeg_fdct_islow_10 DCT selected by fdctdsp.c on every architecture (integer only: int32 sums, unsigned 32-bit products, int16 stores), DC/AC VLC coding with the proresdata.c codebooks and scans, per-slice qp rate control over qp_start/qp_end/bitrate tables (edge slices skip it, as upstream), subimage_with_fill edge replication including the alpha double shift, alpha run/difference coding, picture/frame headers with int_from_list_or_default colour values, and the AV_CODEC_FLAG_INTERLACED_DCT two-field path (-flags +ildct, top field first; MOV fiel 0x020e because ffmpeg_enc.c reports AV_FIELD_BT for progressive frames). Options: -profile[:v] decimal integers and avctx.profile constants (unknown/main10/default/max/min/none/all) through set_string_number, other identifiers (hq, proxy, ...) fail like Native with exit 234, other expression syntax (1.5, PI) is refused explicitly; -vendor (exactly four UTF-8 bytes, default fmpg); -flags bitexact/ildct only; -bits_per_mb and -quant_mat are accepted and unused exactly as Native (prores_ks private options) with a diagnostic. init errors (odd width, >65534x65535, vendor length, unknown or mismatched profile) map to exit 234 in Native order after input open (254) and profile syntax, with nothing published. CLI scope: declared rawvideo input in one of the three formats, -framerate/input -r in [5,101) fps, -frames:v/-vframes, -map 0:v, into mov (-f mov or .mov, see muxer.mov) or framecrc (#software unless -fflags bitexact/-bitexact). Explicitly refused or not compared: -c:v prores_ks (separate encoder, not implemented), pixel-format conversion of other inputs, output -pix_fmt/-s/-r/-aspect/colour/metadata options, filters, seeking, incomplete trailing frames, rates that trigger the rawvideo stream-info probe, interlaced heights whose field macroblock rows read outside the picture natively (multiples of 16 that are not multiples of 32; odd heights leaving an empty top-field fill row), frame-thread scheduling (packets are independent, so output is identical). Native evidence: byte-exact MOV and framecrc comparisons with the pinned reference binary at test time on macOS arm64 (sha256 1b86106f...ab92) across every profile and pixel format at 70x38, 64x32 and 200x50, interlaced, identity, vendor, rate, zero-frame, multi-chunk and error cases, plus API packets against Native MOV sample payloads. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "encoder.prores_aw",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/prores-encoder.test.ts",
+        "tests/unit/mov-video-mux.test.ts",
+        "tests/differential/prores-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26565,7 +26574,8 @@
       "reference": {
         "name": "prores_aw",
         "flags": "VF...D"
-      }
+      },
+      "notes": "ProRes encoder (Anatoliy, proresenc_anatoliy.c; prores and prores_aw are the same FFCodec and produce identical packets, only the stream encoder metadata differs). Inputs: yuv422p10le with profiles 0-3 (apco/apcs/apcn/apch, default 2) and yuv444p10le/yuva444p10le with profiles 4-5 (ap4h/ap4x, default 4; yuva444p10le codes the 16-bit alpha channel and sets bits_per_coded_sample 32). Ported literally: int16 sample reads of the little-endian words (values above 1023 follow Native), the 10-bit ff_jpeg_fdct_islow_10 DCT selected by fdctdsp.c on every architecture (integer only: int32 sums, unsigned 32-bit products, int16 stores), DC/AC VLC coding with the proresdata.c codebooks and scans, per-slice qp rate control over qp_start/qp_end/bitrate tables (edge slices skip it, as upstream), subimage_with_fill edge replication including the alpha double shift, alpha run/difference coding, picture/frame headers with int_from_list_or_default colour values, and the AV_CODEC_FLAG_INTERLACED_DCT two-field path (-flags +ildct, top field first; MOV fiel 0x020e because ffmpeg_enc.c reports AV_FIELD_BT for progressive frames). Options: -profile[:v] decimal integers and avctx.profile constants (unknown/main10/default/max/min/none/all) through set_string_number, other identifiers (hq, proxy, ...) fail like Native with exit 234, other expression syntax (1.5, PI) is refused explicitly; -vendor (exactly four UTF-8 bytes, default fmpg); -flags bitexact/ildct only; -bits_per_mb and -quant_mat are accepted and unused exactly as Native (prores_ks private options) with a diagnostic. init errors (odd width, >65534x65535, vendor length, unknown or mismatched profile) map to exit 234 in Native order after input open (254) and profile syntax, with nothing published. CLI scope: declared rawvideo input in one of the three formats, -framerate/input -r in [5,101) fps, -frames:v/-vframes, -map 0:v, into mov (-f mov or .mov, see muxer.mov) or framecrc (#software unless -fflags bitexact/-bitexact). Explicitly refused or not compared: -c:v prores_ks (separate encoder, not implemented), pixel-format conversion of other inputs, output -pix_fmt/-s/-r/-aspect/colour/metadata options, filters, seeking, incomplete trailing frames, rates that trigger the rawvideo stream-info probe, interlaced heights whose field macroblock rows read outside the picture natively (multiples of 16 that are not multiples of 32; odd heights leaving an empty top-field fill row), frame-thread scheduling (packets are independent, so output is identical). Native evidence: byte-exact MOV and framecrc comparisons with the pinned reference binary at test time on macOS arm64 (sha256 1b86106f...ab92) across every profile and pixel format at 70x38, 64x32 and 200x50, interlaced, identity, vendor, rate, zero-frame, multi-chunk and error cases, plus API packets against Native MOV sample payloads. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "encoder.prores_ks",
@@ -37557,9 +37567,12 @@
       "id": "muxer.mov",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mov-video-mux.test.ts",
+        "tests/differential/prores-encoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37568,7 +37581,8 @@
         "name": "mov",
         "kind": "muxer",
         "flags": "E"
-      }
+      },
+      "notes": "MOV muxer (movenc.c MODE_MOV) for one keyframe-only video stream produced by the ProRes encoder path: ftyp qt, wide+mdat, moov with mvhd (av_gcd_q movie timescale, at least 1000), tkhd, edts/elst, mdhd (track timescale doubled to at least 10000, language 32767), mhlr/dhlr handlers, vmhd, dinf, stsd video entry (FFMP vendor, compressor name from the encoder metadata: Lavc <encoder> with codec or format bitexact, otherwise Lavc63.1.102 <encoder>; bits_per_coded_sample depth; fiel for the field order), stts, stsc/stco from build_chunks (1 MiB chunks), stsz constant or table, and udta ©swr Lavf63.1.102 unless -fflags bitexact. Sample sizes are planned by a first encoding pass because the sequential WriteHandle needs the mdat size before the payload; layout refusals happen before the output is opened and the output commits only after the moov. Explicitly refused or not compared: every other codec/stream combination (audio, multiple tracks, streamcopy), colr/pasp/clap/gama/metadata/chapters, version-1 duration boxes, co64 and 64-bit mdat, edit delays, fragmentation/movflags, faststart, timecode tracks. Native evidence: byte-exact file comparisons in tests/differential/prores-encoder.test.ts against the pinned reference on macOS arm64. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.mp2",
