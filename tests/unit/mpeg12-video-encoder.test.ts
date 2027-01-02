@@ -6,7 +6,7 @@ import type {Mpeg12EncoderOptions,Mpeg12Packet} from '@edge-ffmpeg/avcodec';
 import {fcodeTable,ffSqrt,MAX_DMV,MAX_MV,mvPenalty} from '../../packages/avcodec/src/mpeg12/motion.js';
 import {dcChromaBits,dcLumBits,mpeg1DefaultIntraMatrix,mpeg1VlcTable,mpeg12Level,mpeg12Run} from '../../packages/avcodec/src/mpeg12/tables.js';
 import {mpegVideoPixelFormat,mpegVideoSliceThreads,prepareMpegVideoOutput} from '../../packages/avformat/src/mpeg-video-output.js';
-import type {MpegVideoRequest} from '../../packages/avformat/src/mpeg-video-output.js';
+import type {Mpeg12VideoRequest,MpegVideoRequest} from '../../packages/avformat/src/mpeg-video-output.js';
 
 const lcg=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24;};
 const baseOptions:Mpeg12EncoderOptions={codec:'mpeg2video',width:48,height:32,timeBase:{num:1,den:25},frameRate:{num:25,den:1},sampleAspectRatio:{num:1,den:1},bitRate:200000,bitRateTolerance:4000000,
@@ -202,7 +202,9 @@ describe('MPEG-1/2 video output options',()=>{
   expect(prepare(`${lavfi} -c:v mpeg1video out.ts`)!.request).toMatchObject({codec:'mpeg1video',muxer:'mpegts'});
   expect(prepare(`${lavfi} -c:v mpeg2video -bitexact out.mkv`)!.request).toMatchObject({codec:'mpeg2video',muxer:'matroska',codecBitexact:true,formatBitexact:true});
   expect(prepare(`${lavfi} -c:v mpeg2video -f mpeg2video out.bin`)!.request.muxer).toBe('mpeg2video');
-  expect(prepare(`${lavfi} out.mkv`)).toBeNull();
+  // Without libx264 in the reference build, matroska's default video codec is mpeg4 (tests/unit/mpeg4-video-encoder.test.ts).
+  expect(()=>prepare(`${lavfi} out.mkv`)).toThrow(/Matroska output requires -bitexact/);
+  expect(prepare(`${lavfi} -bitexact out.mkv`)!.request.codec).toBe('mpeg4');
   expect(prepare('-f rawvideo -video_size 16x16 -i in.yuv -c:v copy out.m2v')).toBeNull();
   expect(prepare('-i in.mp4 -c:v mpeg2video out.ts')).toBeNull();
   expect(prepare(`${lavfi} -c:v rawvideo out.m2v`)).toBeNull();
@@ -220,7 +222,7 @@ describe('MPEG-1/2 video output options',()=>{
   expect(prepare(`${lavfi} -flags +bitexact out.m2v`)!.request).toMatchObject({codecBitexact:true,formatBitexact:false});
   expect(prepare(`${lavfi} -fflags +bitexact out.m2v`)!.request).toMatchObject({codecBitexact:false,formatBitexact:true});
   expect(prepare(`${lavfi} -aspect 16:9 out.m2v`)!.request.displayAspect).toEqual({num:16n,den:9n});
-  expect(prepare(`${lavfi} -intra_vlc 1 out.m2v`)!.request.intraVlc).toBe(true);
+  expect((prepare(`${lavfi} -intra_vlc 1 out.m2v`)!.request as Mpeg12VideoRequest).intraVlc).toBe(true);
   expect(prepare(`${lavfi} -bf 20 out.m2v`)!.request).toMatchObject({maxBFrames:16,warnings:['Too many B-frames requested, maximum is 16.']});
   expect(prepare(`${lavfi} -g 900 out.m2v`)!.request.gopSize).toBe(600);
  });

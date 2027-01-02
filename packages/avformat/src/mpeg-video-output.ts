@@ -35,14 +35,18 @@ import type {MpegPsMuxerSettings} from './mpegps-output.js';
 import type {MpegPsFormat,MpegPsMuxStream} from './mpegps-mux.js';
 import type {MpegPsOrderedPacket} from './mpegps-output.js';
 import type {MpegPsAudioSource} from './mpegps-audio.js';
+import {mpeg4OutputMuxer,prepareMpeg4VideoOutput,wantsMpeg4Video,writeMpeg4Video} from './mpeg4-video-output.js';
+import type {Mpeg4Muxer,Mpeg4VideoRequest} from './mpeg4-video-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const invalid=(message:string,exitCode=234):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode});};
 const formatOf=(file:{readonly options:readonly Option[]})=>file.options.filter(option=>option.name==='-f').at(-1)?.value??null;
-export type MpegVideoMuxer='mpeg1video'|'mpeg2video'|'mpegts'|'matroska'|MpegPsFormat;
+export type MpegVideoMuxer='mpeg1video'|'mpeg2video'|'mpegts'|'matroska'|MpegPsFormat|Mpeg4Muxer;
+/** What an MPEG-1/2 or MPEG-4 video output carries past the rawvideo rewrite. */
+export type MpegVideoRequest=Mpeg12VideoRequest|Mpeg4VideoRequest;
 /** What an MPEG-1/2 video output carries past the rawvideo rewrite. */
-export interface MpegVideoRequest {
- readonly url:string;readonly codec:Mpeg12Codec;readonly muxer:MpegVideoMuxer;
+export interface Mpeg12VideoRequest {
+ readonly url:string;readonly codec:Mpeg12Codec;readonly muxer:Exclude<MpegVideoMuxer,Mpeg4Muxer>|'matroska';
  /** global_quality (FF_QP2LAMBDA * -q:v, truncated), or null for the default rate control. */
  readonly globalQuality:number|null;
  readonly bitRate:number;readonly qmin:number;readonly qmax:number;readonly gopSize:number;readonly maxBFrames:number;
@@ -104,6 +108,10 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  if(command.outputs.length!==1)return null;
  const output=command.outputs[0]!;
  const codecOption=output.options.filter(option=>codecOptionNames.has(option.name)).at(-1)?.value??null;
+ // MPEG-4 Part 2: -c:v mpeg4, or the mpeg4 default video codec of the m4v, avi, mp4, mov and matroska muxers.
+ if(wantsMpeg4Video(command))return videoInput(command)?prepareMpeg4VideoOutput(command,profile):null;
+ // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS of the raw m4v muxer.
+ if(isMpegCodec(codecOption)&&mpeg4OutputMuxer(output)==='m4v'&&videoInput(command))invalid(`m4v muxer supports only codec mpeg4 for type video`);
  const muxer=outputMuxer(output);
  // A program stream output of a video input and a WAV input: the video route with the encoded audio stream beside it.
  const withAudio=command.inputs.length===2&&mpegPsWavInput(command.inputs[1]!)&&(muxer==='mpeg'||muxer==='vcd'||muxer==='vob'||muxer==='svcd'||muxer==='dvd');
@@ -215,7 +223,7 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  }
  if(muxer==='matroska')requireMatroskaBitexact(formatBitexact);
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
- let audio:MpegVideoRequest['audio']=null;
+ let audio:Mpeg12VideoRequest['audio']=null;
  if(withAudio){
   // map_auto_video then map_auto_audio (video first), or one explicit map of each input in map order.
   let streamIndex:0|1=1;
@@ -226,7 +234,7 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
   }
   audio={request:mpegPsAudioRequest(originalAudioInput,output,profile),streamIndex};
  }
- const request:MpegVideoRequest=Object.freeze({url:output.url,codec,muxer:muxer as MpegVideoMuxer,globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames,threads,threadType,intraVlc,closedGop,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings),audio,muxerSettings});
+ const request:Mpeg12VideoRequest=Object.freeze({url:output.url,codec,muxer:muxer as Mpeg12VideoRequest['muxer'],globalQuality,bitRate,qmin,qmax,gopSize,maxBFrames,threads,threadType,intraVlc,closedGop,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings),audio,muxerSettings});
  return Object.freeze({command:{global:command.global,inputs:command.inputs,outputs:[{url:output.url,options:retained}]},request});
 }
 interface Session {readonly request:MpegVideoRequest;claimed:boolean}
@@ -253,6 +261,13 @@ export function claimMpegVideoOutput(context:BackendContext,url:string):MpegVide
  * format would need the limited-range conversion the encoder's color_ranges force, which is not ported.
  */
 export function mpegVideoPixelFormat(request:MpegVideoRequest,natural:string):string{
+ if(request.codec==='mpeg4'){
+  // CODEC_PIXFMTS(yuv420p) with color_ranges MPEG: a yuvj natural format would need the forced limited-range conversion.
+  if(/^yuvj/.test(natural))unsupported(`The mpeg4 encoder with full-range ${natural} input is not implemented (the forced limited-range conversion is not ported)`);
+  const format=natural==='yuv420p'?natural:chooseVideoPixelFormat(natural,['yuv420p']);
+  if(format!=='yuv420p')unsupported(`The mpeg4 encoder would encode ${natural} input as ${format}; only yuv420p is implemented`);
+  return format;
+ }
  if(/^yuvj/.test(natural))unsupported(`The ${request.codec} encoder with full-range ${natural} input is not implemented (the forced limited-range conversion is not ported)`);
  const list=request.codec==='mpeg1video'?['yuv420p']:['yuv420p','yuv422p'];
  const format=list.includes(natural)?natural:chooseVideoPixelFormat(natural,list);
@@ -288,6 +303,7 @@ function listedRate(codec:Mpeg12Codec,rate:Rational):boolean{
  * created, and every refusal found, before the output is opened.
  */
 export async function writeMpegVideo(context:BackendContext,request:MpegVideoRequest,stream:MpegVideoStream,frames:AsyncIterable<MediaPacket>):Promise<readonly string[]>{
+ if(request.codec==='mpeg4')return writeMpeg4Video(context,request,stream,frames);
  const {signal,budget}=context;
  if(stream.pixelFormat!=='yuv420p')unsupported(`The ${request.codec} encoder received ${stream.pixelFormat} frames; only yuv420p is implemented`);
  if(stream.arithmetic==='x86_64')unsupported(`The ${request.codec} encoder on the linux-x64 profile is not implemented: its SSE2 forward DCT, quantizer and IDCT are not ported (use -cpuflags 0 for the C path)`);

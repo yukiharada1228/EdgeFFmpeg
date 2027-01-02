@@ -69,8 +69,8 @@ export async function executeRawVideo(command:ParsedCommand,context:BackendConte
   const image2=claimImage2Output(context,command.outputs[0]!.url);
   // GIF output (rewritten to rawvideo by prepareGifOutput): the gif muxer is AVFMT_VARIABLE_FPS, so VSYNC_VFR like framecrc.
   const gif=claimGifOutput(context,command.outputs[0]!.url);
-  // MPEG-1/2 video output (rewritten to rawvideo by prepareMpegVideoOutput): the raw muxers are CFR, mpegts and matroska VFR.
-  const mpeg=gif?null:claimMpegVideoOutput(context,command.outputs[0]!.url),mpegVfr=mpeg!==null&&(mpeg.muxer==='mpegts'||mpeg.muxer==='matroska');
+  // MPEG-1/2 and MPEG-4 video output (rewritten to rawvideo by prepareMpegVideoOutput): the raw and MOV-family muxers are CFR, mpegts, matroska and avi VFR.
+  const mpeg=gif?null:claimMpegVideoOutput(context,command.outputs[0]!.url),mpegVfr=mpeg!==null&&(mpeg.muxer==='mpegts'||mpeg.muxer==='matroska'||mpeg.muxer==='avi');
   const {copyTs}=videoTimestampOptions(command.global);
   const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
   const parseOutputRate=(text:string)=>{try{return parseVideoFrameRate(text,numericProfile);}catch(error){throw new ExecutionError('invalid-arguments',error instanceof Error?error.message:String(error),{exitCode:234});}};

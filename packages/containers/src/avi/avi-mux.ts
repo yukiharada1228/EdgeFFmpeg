@@ -86,7 +86,7 @@ export interface AviVideoPacket {readonly data:Uint8Array;readonly dts:bigint|nu
  * written count, and at the trailer up to the last dts + duration, empty chunks fill the gap once one packet exists.
  * The callback receives every chunk in file order; null data marks a placeholder.
  */
-export function aviVideoChunks(packets:Iterable<AviVideoPacket>,stream:AviVideoStream,frameBytes:number,emit:(chunk:AviChunk,data:Uint8Array|null)=>void):void{
+export function aviVideoChunks(packets:Iterable<AviVideoPacket>,stream:AviVideoStream,frameBytes:number|null,emit:(chunk:AviChunk,data:Uint8Array|null)=>void):void{
   let count=0n,lastDts:bigint|null=null;
   const skip=(dts:bigint|null)=>{
     if(dts===null)return;
@@ -94,15 +94,15 @@ export function aviVideoChunks(packets:Iterable<AviVideoPacket>,stream:AviVideoS
   };
   for(const packet of packets){
     skip(packet.dts);
-    if(packet.data.length!==frameBytes)throw new AviError('invalid-data','Invalid rawvideo packet size for AVI output');
+    if(frameBytes!==null&&packet.data.length!==frameBytes)throw new AviError('invalid-data','Invalid rawvideo packet size for AVI output');
     const stored=aviStoredFrameBytes(stream,packet.data.length);
     if(packet.dts!==null)lastDts=packet.dts+packet.duration;
     emit({size:stored,flags:packet.key?aviKeyFlag:0},packet.data);count++;
   }
   skip(lastDts);
 }
-/** Writes a whole video stream from packets already in memory (the synchronized paths, whose frame count is not known ahead). */
-export async function muxAviVideoPackets(output:WriteHandle,stream:AviVideoStream,frameBytes:number,packets:readonly AviVideoPacket[],options:AviWriteOptions):Promise<void>{
+/** Writes a whole video stream from packets already in memory (the synchronized paths, whose frame count is not known ahead); frameBytes is null for coded packets. */
+export async function muxAviVideoPackets(output:WriteHandle,stream:AviVideoStream,frameBytes:number|null,packets:readonly AviVideoPacket[],options:AviWriteOptions):Promise<void>{
   const chunks:AviChunk[]=[],payloads:(Uint8Array|null)[]=[];
   try{aviVideoChunks(packets,stream,frameBytes,(chunk,data)=>{chunks.push(chunk);payloads.push(data);});}
   catch(error){try{await output.abort(error);}catch(abortError){throw new AggregateError([error,abortError],'AVI output and abort failed');}throw error;}

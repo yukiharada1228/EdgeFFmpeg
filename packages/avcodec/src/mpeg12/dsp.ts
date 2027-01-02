@@ -69,6 +69,25 @@ export function putPixels(dst:Uint8Array,dOff:number,src:Uint8Array,sOff:number,
   }
  }
 }
+/**
+ * put_no_rnd_pixels{16,8}{,_x2,_y2,_xy2} (hpeldsp.c, hpel_template.c with no_rnd_avg): the truncating half-pel
+ * interpolations the H.263-family encoders use when no_rounding is set.
+ */
+export function putPixelsNoRnd(dst:Uint8Array,dOff:number,src:Uint8Array,sOff:number,stride:number,w:number,h:number,dxy:number):void{
+ for(let y=0;y<h;y++){
+  const d=dOff+y*stride,s=sOff+y*stride;
+  for(let x=0;x<w;x++){
+   let v:number;
+   switch(dxy){
+    case 0:v=src[s+x]!;break;
+    case 1:v=(src[s+x]!+src[s+x+1]!)>>1;break;
+    case 2:v=(src[s+x]!+src[s+x+stride]!)>>1;break;
+    default:v=(src[s+x]!+src[s+x+1]!+src[s+x+stride]!+src[s+x+stride+1]!+1)>>2;
+   }
+   dst[d+x]=v;
+  }
+ }
+}
 /** avg_pixels*: put_pixels' interpolation averaged into dst with rnd_avg ((d + v + 1) >> 1). */
 export function avgPixels(dst:Uint8Array,dOff:number,src:Uint8Array,sOff:number,stride:number,w:number,h:number,dxy:number):void{
  for(let y=0;y<h;y++){

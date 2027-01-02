@@ -206,6 +206,10 @@ The [mpeg1video and mpeg2video encoders](docs/contributing/mpeg12-video-encoder.
 mpeg12enc.c and the mpegvideo encoder core (EPZS motion estimation, B-frames, the one-pass
 rate control and slice contexts) for lavfi video sources and rawvideo input, and write raw
 `.m1v`/`.m2v`, MPEG-TS and Matroska byte-exact with native for 4:2:0 progressive video.
+The [mpeg4 (MPEG-4 Part 2) encoder](docs/contributing/mpeg4-video-encoder.md) ports
+mpeg4videoenc.c on the same core (I/P VOPs, DC/AC prediction, unrestricted vectors,
+flip-flop rounding, resync markers per slice) and writes raw m4v, AVI, MP4/MOV/ipod and
+Matroska byte-exact with native, also as the default video codec of those muxers.
 The [MPEG program stream muxers](docs/contributing/mpegps-muxer.md) (`mpeg`, `vob`, `dvd`,
 `svcd`, `vcd`) port mpegenc.c and write `.mpg`/`.vob`/`.dvd` byte-exact with native for
 encoded MPEG-1/2 video (alone or with mp2 audio from a WAV input), mp2 and AC-3 encodes of
