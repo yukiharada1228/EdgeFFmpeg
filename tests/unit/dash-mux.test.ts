@@ -211,6 +211,27 @@ it('parses dash AVOptions like opt.c, refuses unsupported forms and routes only 
   fails(['-use_template', '1 '], 'Unable to parse "use_template" option value "1 " as boolean', 234);
   fails(['-use_template', '+'], 'Unable to parse "use_template" option value "+" as boolean', 234);
   fails(['-write_prft', '-2'], 'Unable to parse "write_prft" option value "-2" as boolean', 234);
+  // `int n = strtol(val, &end, 10)`: naive restatement with a 64-bit long saturating, then wrapping to 32 bits.
+  const strtolInt = (text: string) => {
+    const digits = text.trim().replace(/^\+/, ''), negative = digits.startsWith('-');
+    let long = 0n;
+    for (const c of negative ? digits.slice(1) : digits) long = long * 10n + BigInt(c.charCodeAt(0) - 48);
+    if (negative) long = -long;
+    if (long > 9223372036854775807n) long = 9223372036854775807n;
+    if (long < -9223372036854775808n) long = -9223372036854775808n;
+    let low = Number(long & 0xffffffffn);
+    if (low >= 2 ** 31) low -= 2 ** 32;
+    return low;
+  };
+  for (const value of ['4294967296', '4294967297', ' +4294967296', '-4294967295', '8589934593', '-9223372036854775809', '-99999999999999999999']) {
+    expect([0, 1], value).toContain(strtolInt(value));
+    expect(preflight(['-use_template', value]).options.useTemplate, value).toBe(strtolInt(value) === 1);
+  }
+  for (const value of ['4294967295', '2147483648', '9223372036854775807', '9223372036854775808', '99999999999999999999']) fails(['-use_template', value], `Unable to parse "use_template" option value "${value}" as boolean`, 234);
+  // write_prft [-1, 1]: LONG_MAX wraps to -1 (the default), which is accepted; 2^32 + 1 wraps to 1 and is refused.
+  for (const value of ['4294967295', '9223372036854775807', '99999999999999999999']) { expect(strtolInt(value), value).toBe(-1); preflight(['-write_prft', value]); }
+  fails(['-write_prft', '4294967297'], 'DASH producer reference time (-write_prft) is not supported', 1);
+  fails(['-write_prft', '2147483648'], 'Unable to parse "write_prft" option value "2147483648" as boolean', 234);
   fails(['-seg_duration', '-0.5'], "Value -0.500000 for parameter 'seg_duration' out of range [0 - 2147.48]", 222);
   fails(['-window_size', '2147483648'], "Value 2147483648.000000 for parameter 'window_size' out of range [0 - 2.14748e+09]", 222);
   // A repeated key keeps its last value in the first key's dictionary slot.

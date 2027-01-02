@@ -67,6 +67,32 @@ it('matches Native on stream copies of Native mpeg4/aac encoder outputs: B-frame
   expect(count).toBe(80);
 }, 300000);
 
+it('matches Native when one source track is mapped more than once (each output stream gets every packet of it)', async () => {
+  const bytes = nativeInput(['-f', 'lavfi', '-i', 'testsrc=s=64x48:r=25:d=3', '-f', 'lavfi', '-i', 'sine=r=48000:d=3', '-c:v', 'mpeg4', '-g', '10', '-c:a', 'aac']);
+  const sets: string[][] = [
+    ['-map', '0:a', '-map', '0:v', '-map', '0:v', '-seg_duration', '0.5'], ['-map', '0:v', '-map', '0:v', '-map', '0:a', '-seg_duration', '0.5'],
+    ['-map', '0:a', '-map', '0:a', '-map', '0:v', '-map', '0:a', '-seg_duration', '0.4', '-use_timeline', '0'], ['-map', '0:v', '-map', '0', '-seg_duration', '0.3', '-single_file', '1'],
+    ['-map', '0:a', '-map', '0:a', '-seg_duration', '0.5', '-use_template', '0'],
+  ];
+  for (const options of sets) await compare(bytes, options, 'duplicate maps ' + options.join(' '));
+}, 120000);
+
+it('matches Native on boolean option values past 32 bits (strtol saturates at LONG_MAX, then truncates to int)', async () => {
+  const bytes = fixture.get('h264-aac-mono')!;
+  // 2^32 -> 0, 2^32 + 1 -> 1, -(2^32 - 1) -> 1, LONG_MIN -> 0; write_prft's LONG_MAX -> -1 (its default).
+  for (const options of [['-use_template', '4294967296'], ['-use_template', '4294967297', '-use_timeline', '-4294967295'], ['-single_file', '+4294967297'],
+    ['-use_timeline', '-99999999999999999999'], ['-write_prft', '99999999999999999999'], ['-write_prft', '4294967295', '-use_template', '8589934592']]) await compare(bytes, ['-seg_duration', '0.5', ...options], options.join(' '));
+  for (const value of ['4294967295', '2147483648', '9223372036854775807', '99999999999999999999']) {
+    const args = ['-c', 'copy', '-use_template', value, '-f', 'dash'], native = runNativeDash(bytes, args), memory = memoryFileSystem(bytes);
+    const result = await new FFmpeg({backend: createMediaBackend(), budget: DASH_BUDGET, filesystem: memory.filesystem}).exec(['-i', '/in.mp4', ...args, '/out/out.mpd']);
+    const message = `Unable to parse "use_template" option value "${value}" as boolean`;
+    expect([native.status, result.exitCode], value).toEqual([234, 234]);
+    expect(native.stderr).toContain(message);
+    expect(String((result.error as Error).message)).toBe(message);
+    expect([memory.reads, memory.opens.length]).toEqual([0, 0]);
+  }
+});
+
 it('matches Native on the MP4 demux behaviour corpus and the H.264 MP4 corpus (111 inputs, five option sets)', async () => {
   const mp4 = (JSON.parse(readFileSync('compat/behavior-specs/mp4-demux/inputs.json', 'utf8')) as {id: string; input: string}[]).map(row => ({id: row.id, data: Buffer.from(row.input, 'base64')}));
   verifyH264Reference();

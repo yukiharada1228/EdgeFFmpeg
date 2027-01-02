@@ -38,11 +38,12 @@ opened.
 | `-frag_type`, `-frag_duration` | `none`, 0 | other values are refused |
 | `-streaming`, `-ldash`, `-lhls`, `-remove_at_exit`, `-global_sidx`, `-hls_playlist`, `-index_correction`, `-ignore_io_errors`, `-http_persistent`, `-write_prft` | bool | accepted at their defaults, refused otherwise |
 
-Booleans follow `set_string_bool` (`true`/`yes`/`on`/..., a whole `strtol`, `auto` = -1), the integer and flags options
+Booleans follow `set_string_bool` (`true`/`yes`/`on`/..., a whole `strtol` saturating at the 64-bit `LONG_MAX`/`LONG_MIN`
+and then truncated to `int`, so `4294967297` is 1 and `-write_prft 99999999999999999999` is -1; `auto` = -1), the integer and flags options
 `set_string_number`/`write_number`, and the options are applied in `av_dict_set` dictionary order with the first error
 winning, as `av_opt_set_dict` does. `-map`, `-vn`, `-an`, `-sn`, `-dn`, `-c[:spec] copy`, `-vcodec/-acodec copy`,
 `-bitexact`/`-fflags +bitexact` (passed to every segment muxer: no `Lavf` encoder tag), `-y`, `-n` and `-hide_banner`
-are accepted. The dash muxer is `AVFMT_NOFILE`, so fftools never runs `assert_file_overwrite`: existing files are
+are accepted; a source track mapped more than once feeds each of its output streams (one representation each). The dash muxer is `AVFMT_NOFILE`, so fftools never runs `assert_file_overwrite`: existing files are
 replaced with or without `-y`.
 
 ## Packets and segments
@@ -114,7 +115,8 @@ text and every init/media segment byte for byte:
   stereo AAC with a language, audio only, encoder tag) with every option shape; 80 jobs on stream copies of Native
   `mpeg4`/`aac` encoder outputs (B-frames, three streams with languages, 12 s of audio against 1 s of video, 30000/1001
   rates, a 600 Hz video clock, audio as stream 0, two audio streams without video, a non-bitexact input); 555 jobs on the 85 MP4 demux behaviour inputs and the 26 H.264 MP4
-  corpus inputs with five option sets; option and header-time error parity; the refusal matrix; overwrite semantics.
+  corpus inputs with five option sets; five jobs mapping one source track more than once; boolean values past 32 bits;
+  option and header-time error parity; the refusal matrix; overwrite semantics.
 - `tests/integration/dash-mux-cli.test.ts` (Node launcher and its real filesystem) and `tests/workers/dash-mux.test.ts`
   (Miniflare R2, including a write failure that publishes nothing).
 - `tests/unit/dash-mux.test.ts`: naive restatements of the name templates, `write_time`, `av_strireplace` and

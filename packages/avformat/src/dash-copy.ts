@@ -93,6 +93,7 @@ function parseDurationOption(name: string, text: string): bigint {
   if (value < 0n || value > BigInt(INT_MAX)) rangeError(name, formatFixed6(Number(value) / 1000000), '0 - 2147.48');
   return value;
 }
+const LONG_MAX = (1n << 63n) - 1n;
 /** set_string_bool with [min, max] = [0, 1] (write_prft: [-1, 1]). */
 function parseBooleanOption(name: string, text: string, min: number): number {
   const lower = text.replace(/[A-Z]/g, c => String.fromCharCode(c.charCodeAt(0) + 32));
@@ -104,7 +105,9 @@ function parseBooleanOption(name: string, text: string, min: number): number {
     // strtol(val, &end, 10) must consume the whole string.
     const match = /^[ \t\n\v\f\r]*([+-]?)(\d*)$/.exec(text);
     if (!match || (!match[2] && text.length)) throw new ExecutionError('invalid-arguments', `Unable to parse "${name}" option value "${text}" as boolean`, {exitCode: 234});
-    n = match[2] ? Number(BigInt(match[1] + match[2]) > 2n ** 63n ? 2n ** 63n : BigInt(match[1] + match[2])) : 0;
+    // `int n = strtol(...)`: strtol saturates at LONG_MIN/LONG_MAX (64-bit long), then the long is truncated to int.
+    const long = match[2] ? BigInt(match[1] + match[2]) : 0n, clamped = long > LONG_MAX ? LONG_MAX : long < -LONG_MAX - 1n ? -LONG_MAX - 1n : long;
+    n = Number(BigInt.asIntN(32, clamped));
   }
   if (n < min || n > 1) throw new ExecutionError('invalid-arguments', `Unable to parse "${name}" option value "${text}" as boolean`, {exitCode: 234});
   return n;
@@ -346,9 +349,12 @@ export async function executeDashCopy(command: ParsedCommand, context: BackendCo
     return Object.freeze({...rest, compressorName: new Uint8Array(0)});
   });
   // mov_find_next_sample order of the selected tracks, then the dash context's interleaver.
-  const indexOf = new Map(selected.map((track, index) => [track.index, index]));
+  // A source track mapped more than once feeds every output stream that uses it (the scheduler sends each demuxed
+  // packet to its destinations in output stream order).
+  const outputsOf = new Map<number, number[]>();
+  for (const [index, track] of selected.entries()) { const list = outputsOf.get(track.index); if (list) list.push(index); else outputsOf.set(track.index, [index]); }
   const demuxOrder: MovFragmentPacketRef[] = [];
-  for (const header of clockSource.interleavedPacketHeaders()) { const stream = indexOf.get(header.streamIndex); if (stream !== undefined) demuxOrder.push({stream, sample: Number(header.sampleIndex)}); }
+  for (const header of clockSource.interleavedPacketHeaders()) for (const stream of outputsOf.get(header.streamIndex) ?? []) demuxOrder.push({stream, sample: Number(header.sampleIndex)});
   const order = interleaveDashPackets(plan, demuxOrder);
   let muxer: DashMuxer, manifest: string;
   try {
