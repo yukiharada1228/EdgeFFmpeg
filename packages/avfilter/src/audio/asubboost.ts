@@ -42,8 +42,15 @@ function inputChannelIds(format:{readonly channels:number;readonly channelLayout
   const ids:number[]=[];for(let id=0;id<64;id++)if(mask>>BigInt(id)&1n)ids.push(id);
   return ids.length===format.channels?ids:null;
 }
-/** Which channels bypass the filter (av_channel_layout_index_from_channel(&s->ch_layout, channel) < 0). */
+/** An unspecified-order input layout: the 'N channels' name, or 'unspecified' where no default layout is guessed (9, 11, 13, ... channels). */
+function unspecifiedOrder(format:{readonly channels:number;readonly channelLayout:string}):boolean{
+  return format.channelLayout===`${format.channels} channels`||format.channelLayout==='unspecified'&&defaultChannelLayout(format.channels)===null;
+}
+/** Which channels bypass the filter (av_channel_layout_index_from_channel(&s->ch_layout, channel) < 0). On an unspecified-order input
+ * av_channel_layout_channel_from_index returns AV_CHAN_NONE for every index, so every channel bypasses whatever `channels` says (including
+ * "all", whose s->ch_layout is the copied unspecified input layout). */
 export function subBoostBypass(step:AudioSubBoostStep,format:{readonly channels:number;readonly channelLayout:string}):readonly boolean[]{
+  if(unspecifiedOrder(format))return Array.from({length:format.channels},()=>true);
   if(step.channels===null)return Array.from({length:format.channels},()=>false);
   const ids=inputChannelIds(format);
   if(ids===null)throw new AudioFilterError(`asubboost channels '${step.channelsText}' on a ${format.channelLayout} input is not implemented`);

@@ -29,7 +29,7 @@ const M_PI=3.141592653589793,M_PI_2=1.5707963267948966;
 it('parses every option table: defaults, shorthand order, names, unit constants, bools and expressions',()=>{
  expect(step('acrusher')).toEqual({name:'acrusher',levelIn:1,levelOut:1,bits:8,mix:0.5,mode:'lin',dc:1,aa:0.5,samples:1,lfo:false,lforange:20,lforate:0.3});
  expect(step('acrusher=0.5:2:6:1:log:1.5:0.7:10:1:30:2')).toEqual({name:'acrusher',levelIn:0.5,levelOut:2,bits:6,mix:1,mode:'log',dc:1.5,aa:0.7,samples:10,lfo:true,lforange:30,lforate:2});
- for(const [value,lfo]of [['YES',true],['On',true],['enabled',true],['1',true],['+1',true],['n',false],['Disable',false],['00',false]] as const)expect(step<AudioCrusherStep>(`acrusher=lfo=${value}`).lfo,value).toBe(lfo);
+ for(const [value,lfo]of [['YES',true],['On',true],['enabled',true],['1',true],['+1',true],['n',false],['Disable',false],['00',false],['',false],['4294967296',false],['4294967297',true],['-4294967295',true]] as const)expect(step<AudioCrusherStep>(`acrusher=lfo=${value}`).lfo,value).toBe(lfo);
  expect(step('acrusher=mode=1:bits=max:mix=min:dc=default:lforate=2*3')).toMatchObject({mode:'log',bits:64,mix:0,dc:1,lforate:6});
  expect(step('acontrast')).toEqual({name:'acontrast',contrast:33});
  expect(step<AudioContrastStep>('acontrast=12.34').contrast).toBe(f(12.34));expect(step<AudioContrastStep>('acontrast=contrast=max/3').contrast).toBe(f(100/3));
@@ -47,7 +47,8 @@ it('refuses native range and parse failures and the accepted forms this port doe
  refuse('acrusher=bits=0.5','Value 0.5 for acrusher bits is out of range [1 - 64]');refuse('acrusher=level_in=65',/level_in is out of range \[0.015625 - 64\]/);
  refuse('acrusher=mode=cubic',"Only constants and decimal integers are implemented for acrusher mode: 'cubic'");refuse('acrusher=mode=2','Value 2 for acrusher mode is out of range [0 - 1]');
  refuse('acrusher=lfo=2','Unable to parse "lfo" option value "2" as boolean in acrusher');refuse('acrusher=lfo=auto','Unable to parse "lfo" option value "auto" as boolean in acrusher');
- refuse('acrusher=lfo=0.5','Unable to parse "lfo" option value "0.5" as boolean in acrusher');
+ refuse('acrusher=lfo=0.5','Unable to parse "lfo" option value "0.5" as boolean in acrusher');refuse('acrusher=lfo=+','Unable to parse "lfo" option value "+" as boolean in acrusher');
+ refuse('acrusher=lfo=99999999999999999999','Unable to parse "lfo" option value "99999999999999999999" as boolean in acrusher');
  refuse('acrusher=enable=1','acrusher timeline enable is not implemented');refuse('acrusher=threads=2','acrusher option threads is not implemented');refuse('acrusher=foo=1','Unsupported acrusher option: foo');
  refuse('acrusher=1:1:1:1:1:1:1:1:1:1:1:1',/No option name near '1' in acrusher/);refuse("acrusher=bits='4'",'Quoted or escaped acrusher options are not implemented');refuse('acrusher=bits=0/0',/nan result/);
  refuse('acontrast=101','Value 101 for acontrast contrast is out of range [0 - 100]');refuse('acontrast=enable=1',"Timeline ('enable' option) is not supported with filter acontrast");
@@ -202,8 +203,14 @@ it('plans asubboost as get_coeffs does, selects channels by id and runs like the
  expect(subBoostBypass(step('asubboost=channels=FL+LFE'),{channels:6,channelLayout:'5.1'})).toEqual([false,true,true,false,true,true]);
  expect(subBoostBypass(step('asubboost=channels=FR'),{channels:3,channelLayout:'unspecified'})).toEqual([true,false,true]);
  expect(subBoostBypass(step('asubboost=channels=FC'),{channels:2,channelLayout:'2 channels (FL+FC)'})).toEqual([true,false]);
- expect(subBoostBypass(step('asubboost'),{channels:4,channelLayout:'4 channels'})).toEqual([false,false,false,false]);
- expect(()=>subBoostBypass(step('asubboost=channels=FL'),{channels:4,channelLayout:'4 channels'})).toThrow("asubboost channels 'FL' on a 4 channels input is not implemented");
+ // Unspecified-order inputs map every index to AV_CHAN_NONE, which no s->ch_layout contains: every channel bypasses, "all" included.
+ for(const text of ['asubboost','asubboost=channels=all:boost=12','asubboost=channels=FL']){
+  expect(subBoostBypass(step(text),{channels:4,channelLayout:'4 channels'}),text).toEqual([true,true,true,true]);
+  expect(subBoostBypass(step(text),{channels:9,channelLayout:'unspecified'}),text).toEqual(Array(9).fill(true));
+  expect(subBoostBypass(step(text),{channels:11,channelLayout:'11 channels'}),text).toEqual(Array(11).fill(true));
+ }
+ expect(subBoostBypass(step('asubboost'),{channels:10,channelLayout:'unspecified'})).toEqual(Array(10).fill(false));
+ expect(()=>subBoostBypass(step('asubboost=channels=FL'),{channels:4,channelLayout:'weird'})).toThrow("asubboost channels 'FL' on a weird input is not implemented");
  for(const [text,rate,channels,layout]of [['asubboost',44100,2,'stereo'],['asubboost=dry=0.7:wet=0.9:boost=6:decay=0.4:feedback=0.5:cutoff=300:slope=0.2:delay=60',8000,1,'mono'],['asubboost=0:1:12:1:1:900:0.0001:100',48000,2,'stereo'],
   ['asubboost=channels=FR+LFE+BL:decay=0.5',44100,6,'5.1'],['asubboost=delay=1:cutoff=50',800,2,'stereo']] as const){
   const s=step<AudioSubBoostStep>(text),input=Array.from({length:3000*channels},(_,i)=>i<channels?0:(random()*2-1)*0.9),bypass=subBoostBypass(s,{channels,channelLayout:layout});

@@ -141,6 +141,38 @@ it.runIf(darwin)('matches native option forms: expressions, positional and named
   expect(runs).toBe(3*(2*forms.length+2*(forms.length-2)));
  }finally{rmSync(root,{recursive:true,force:true});}
 },1800000);
+it.runIf(darwin)('bypasses every asubboost channel on unspecified-order inputs (9/11 channels, guess_layout_max 0) like native, whatever channels says',async()=>{
+ const {root,frontend}=await harness('edgeffmpeg-simple-effects-unspec-');let runs=0;
+ const chains=['asubboost','asubboost=channels=all:boost=12','asubboost=channels=FL','asubboost=channels=FR+LFE:decay=0.5','asubboost=delay=7,asetnsamples=77','volume=0.5,asubboost,acrusher=bits=6'];
+ const inputs:readonly (readonly [number,readonly string[]])[]=[[9,[]],[11,[]],[13,[]],[2,['-guess_layout_max','0']],[6,['-guess_layout_max','0']]];
+ try{
+  for(const raw of ['s16le','f32le'] as const)for(const [channels,guess]of inputs){
+   writeFileSync(join(root,'input.raw'),pcm(raw,2000*channels));
+   for(const chain of chains)for(const profile of [[],['-t','0.02']]){
+    const before=['-cpuflags','0',...guess,'-f',raw,'-ar','44100','-ac',String(channels)],after=['-af',chain,...profile,'-c:a','pcm_s16le','-bitexact','-f','framecrc'];
+    const expected=await compare(root,frontend,'input.raw',before,after,`${raw}/${channels}/${guess.join(' ')}/${chain}/${profile.join(' ')}`);runs++;
+    // The bypassed asubboost is an identity: the same chain with asubboost swapped for anull gives the same native bytes.
+    const identity=execFileSync(native,['-v','error',...before,'-i',join(root,'input.raw'),'-af',chain.replace(/asubboost(=[^,]*)?/,'anull'),...profile,'-c:a','pcm_s16le','-bitexact','-f','framecrc','-'],{maxBuffer:1<<26});
+    expect(expected.equals(identity),chain).toBe(true);
+   }
+  }
+  expect(runs).toBe(2*inputs.length*chains.length*2);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},1800000);
+it.runIf(darwin)('accepts empty and 32-bit-wrapping bool values as native set_string_bool does',async()=>{
+ const {root,frontend}=await harness('edgeffmpeg-simple-effects-bools-');let runs=0;
+ const forms=['acrusher=lfo=','acrusher=lfo=:samples=4','acrusher=lfo=4294967297:lforate=3','acrusher=lfo=4294967296','aexciter=listen=','aexciter=listen=:amount=3','aexciter=listen=-4294967295'];
+ try{
+  writeFileSync(join(root,'input.raw'),pcm('s16le',3000*2));
+  for(const chain of forms){
+   await compare(root,frontend,'input.raw',['-cpuflags','0','-f','s16le','-ar','44100','-ac','2'],['-af',chain,'-c:a','pcm_s16le','-bitexact','-f','framecrc'],chain);runs++;
+  }
+  const out=(chain:string)=>execFileSync(native,['-v','error','-f','s16le','-ar','44100','-ac','2','-i',join(root,'input.raw'),'-af',chain,'-c:a','pcm_s16le','-bitexact','-f','framecrc','-'],{maxBuffer:1<<26});
+  expect(out('aexciter=listen=').equals(out('aexciter=listen=0'))).toBe(true);expect(out('acrusher=lfo=').equals(out('acrusher=lfo=0'))).toBe(true);
+  expect(out('acrusher=lfo=4294967297').equals(out('acrusher=lfo=1'))).toBe(true);
+  expect(runs).toBe(forms.length);
+ }finally{rmSync(root,{recursive:true,force:true});}
+},600000);
 it.runIf(darwin)('matches native output for configured empty input',async()=>{
  const {root,frontend}=await harness('edgeffmpeg-simple-effects-empty-');let runs=0;
  try{
@@ -159,13 +191,13 @@ it('fails explicitly before output where native fails, and for accepted forms th
    const before=['-cpuflags','0','-f','s16le','-ar','44100','-ac',String(channels)],out=`/${index++}.crc`,result=await frontend.exec([...before,'-i','/input.raw',...args,'-f','framecrc',out]);
    return {result,out,nativeStatus:spawnSync(native,['-v','error',...before,'-i',join(root,'input.raw'),...args,'-f','framecrc','-']).status};
   };
-  // [args, channels, native accepts, message]: range errors, bad bools/constants, unknown options and acontrast's enable fail natively;
+  // [args, channels, native accepts, message]: range errors, bad bools (the empty value is a native 0, tested above)/constants, unknown options and acontrast's enable fail natively;
   // timeline enable, crossfeed block_size, implicit remixing/resampling, unparsed asubboost channels and generic options run natively.
   const cases:readonly (readonly [readonly string[],number,boolean,RegExp])[]=[
    [['-af','acrusher=bits=0.5'],2,false,/acrusher bits/],[['-af','acrusher=mode=cubic'],2,false,/acrusher mode/],[['-af','acrusher=lfo=2'],2,false,/lfo/],[['-af','acrusher=lfo=auto'],2,false,/lfo/],
    [['-af','acrusher=foo=1'],2,false,/Unsupported acrusher option: foo/],[['-af','acrusher=1:1:1:1:1:1:1:1:1:1:1:1'],2,false,/No option name/],[['-af','acontrast=101'],2,false,/acontrast contrast/],
    [['-af','acontrast=enable=1'],2,false,/Timeline \('enable' option\) is not supported with filter acontrast/],[['-af','crossfeed=slope=0'],2,false,/crossfeed slope/],[['-af','crossfeed=block_size=40000'],2,false,/crossfeed block_size/],
-   [['-af','asubboost=cutoff=49'],2,false,/asubboost cutoff/],[['-af','asubboost=delay=0/0'],2,false,/asubboost delay/],[['-af','aexciter=ceil=9998'],2,false,/aexciter ceil/],[['-af','aexciter=listen=maybe'],2,false,/listen/],
+   [['-af','asubboost=cutoff=49'],2,false,/asubboost cutoff/],[['-af','asubboost=delay=0/0'],2,false,/asubboost delay/],[['-af','aexciter=ceil=9998'],2,false,/aexciter ceil/],[['-af','aexciter=listen=maybe'],2,false,/listen/],[['-af','acrusher=lfo=+'],2,false,/lfo/],[['-af','acrusher=lfo=99999999999999999999'],2,false,/lfo/],
    [['-af','acrusher=enable=1'],2,true,/acrusher timeline enable is not implemented/],[['-af','crossfeed=enable=1'],2,true,/crossfeed timeline enable is not implemented/],
    [['-af','asubboost=enable=1'],2,true,/asubboost timeline enable is not implemented/],[['-af','aexciter=enable=1'],2,true,/aexciter timeline enable is not implemented/],
    [['-af','crossfeed=block_size=256'],2,true,/crossfeed block_size 256/],[['-af','crossfeed'],1,true,/crossfeed requires a stereo layout/],[['-af','crossfeed'],6,true,/crossfeed requires a stereo layout/],

@@ -18,13 +18,19 @@ export type EffectOption =
   |{readonly name:string;readonly kind:'string';readonly defaultValue:string};
 const trueNames=['true','y','yes','enable','enabled','on'],falseNames=['false','n','no','disable','disabled','off'];
 /** set_string_bool: "auto" is -1 (outside [0, 1]); av_match_name compares the names case-insensitively; otherwise strtol must consume the whole
- * value. strtol's leading whitespace is already trimmed by av_get_token, so a signed decimal is the whole accepted integer form. */
+ * value. strtol's leading whitespace is already trimmed by av_get_token, so a signed decimal (or the empty value) is the whole accepted integer form. */
 export function parseEffectBool(filter:string,name:string,value:string):0|1{
   const lower=value.toLowerCase();
   if(value!=='auto'){
     if(trueNames.includes(lower))return 1;
     if(falseNames.includes(lower))return 0;
-    if(/^[+-]?\d+$/.test(value)){const number=Number(value);if(number===0||number===1)return number;}
+    // strtol on "" consumes nothing and still ends at val + strlen(val), so the empty value is 0; a decimal saturates to the 64-bit long and
+    // `int n = strtol(...)` keeps its low 32 bits.
+    if(value==='')return 0;
+    if(/^[+-]?\d+$/.test(value)){
+      const long=BigInt(value),saturated=long>9223372036854775807n?9223372036854775807n:long<-9223372036854775808n?-9223372036854775808n:long;
+      const number=Number(BigInt.asIntN(32,saturated));if(number===0||number===1)return number;
+    }
   }
   return fail(`Unable to parse "${name}" option value "${value}" as boolean in ${filter}`);
 }
