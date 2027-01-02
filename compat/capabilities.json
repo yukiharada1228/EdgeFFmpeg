@@ -6802,9 +6802,14 @@
       "id": "codec.r10k",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6812,15 +6817,21 @@
       "reference": {
         "name": "r10k",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "r10k encode/decode (r210enc.c/r210dec.c AV_CODEC_ID_R10K): gbrp10le, big-endian words R/G/B at bits 22/12/2, no line padding; unmasked encoder shifts as the C code. Decoding via the rawvideo demuxer with a forced -c:v r10k. DpxE little-endian extradata is not ported. Native-compared: 152 encode and 146 decode codec geometries and CLI encode/decode/transcode commands. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "codec.r210",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -6828,7 +6839,8 @@
       "reference": {
         "name": "r210",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "r210 encode/decode (r210enc.c/r210dec.c): gbrp10le, big-endian words B/G/R at bits 0/10/20, lines padded to 64 pixels; the encoder shifts samples unmasked as the C code (out-of-range samples spill modulo 2^32). Decoding reaches r210 through the rawvideo demuxer with a forced -c:v r210 (packet size from the rawvideo pixel format); packets smaller than a frame are refused before output. Native-compared: 152 encode and 84 decode codec geometries and CLI encode/decode/transcode commands. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "codec.ra_144",
@@ -8346,9 +8358,14 @@
       "id": "codec.v210",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8356,15 +8373,21 @@
       "reference": {
         "name": "v210",
         "flags": "DEVI.S"
-      }
+      },
+      "notes": "Scalar v210 pack/unpack from v210enc.c/v210enc_init.h/v210_template.c and v210dec.c/v210dec_init.h: encode yuv422p10le (clip 4..1019) and yuv422p (clip 1..254, <<2) with 48-pixel zero-padded lines and the 2/4-pixel tail groups; odd widths fail encoder open (exit 234). Decode to yuv422p10le with the 24/12/6 small-padding stride fallback (once-per-decoder warning), custom_stride (positive and -1 strideless) and zeroed packet padding reads. Native leaves frames of height 1-3 undecoded on the stride path (thread_count=av_clip(threads,1,h/4)=0); those are refused. v210 encoding from 14 probed 8-bit layouts converts to yuv422p with the existing swscale port. Native-compared: 222 encode and 219 decode codec geometries, 148 strideless, 20 small-padding/custom-stride, 1204 encode and 168 decode/copy/re-encode CLI commands. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "codec.v210x",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8372,7 +8395,8 @@
       "reference": {
         "name": "v210x",
         "flags": "D.VI.S"
-      }
+      },
+      "notes": "v210x decoder only (v210x.c): big-endian words, samples at bits 22/12/2 stored left-justified (&0xFFC0) in yuv422p16le, sample phase continuing across lines, odd width fails decoder open (exit 234), 'Packet too small' below w*h*8/3, padded-data notice as a diagnostic. No v210x encoder exists upstream. yuv422p16le output is rawvideo/framecrc or copy only. Native-compared on 111 arbitrary-packet geometries and CLI decode/copy cases. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "codec.vb",
@@ -15330,9 +15354,14 @@
       "id": "decoder.r10k",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15340,15 +15369,21 @@
       "reference": {
         "name": "r10k",
         "flags": "V....D"
-      }
+      },
+      "notes": "r10k decoder (r210dec.c AV_CODEC_ID_R10K, codec tag 0) to gbrp10le: big-endian words at bits 22/12/2, no padding, 'packet too small' check; DpxE little-endian extradata is not ported. Native-compared through the rawvideo demuxer decoder override. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "decoder.r210",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -15356,7 +15391,8 @@
       "reference": {
         "name": "r210",
         "flags": "V....D"
-      }
+      },
+      "notes": "r210 decoder (r210dec.c AV_CODEC_ID_R210 path, codec tag 0) to gbrp10le: big-endian words, 64-pixel line padding, 'packet too small' check. The r10x/DpxE tag variants and avrp are not ported. Native-compared through the rawvideo demuxer decoder override. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "decoder.ralf",
@@ -16545,9 +16581,14 @@
       "id": "decoder.v210",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16555,15 +16596,21 @@
       "reference": {
         "name": "v210",
         "flags": "VFS..D"
-      }
+      },
+      "notes": "v210 decoder (v210dec.c/v210dec_init.h scalar path) to yuv422p10le: decode_row six-pixel groups and the nested partial tail for odd widths, 48-pixel default stride, 24/12/6 small-padding fallback when the packet size matches exactly (warning reported once as a diagnostic), custom_stride input option (-1 strideless, positive strides incl. unaligned ones), reads past the payload see zeroed padding; strides reading beyond the padding, strideless odd/oversized geometries and frames of height 1-3 on the stride path (Native decodes no slice) are refused. Native-compared on arbitrary packets: 219 geometries, 148 strideless, 20 small-padding/custom-stride codec cases and CLI decode/copy/re-encode/tail cases. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "decoder.v210x",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16571,7 +16618,8 @@
       "reference": {
         "name": "v210x",
         "flags": "V....D"
-      }
+      },
+      "notes": "v210x decoder (v210x.c) to yuv422p16le: big-endian words, bits 22/12/2 left-justified, contiguous lines with the phase carried across line ends; odd width refused with Native's decoder-open exit 234 before output. Native-compared on 111 arbitrary-packet geometries and CLI decode/copy cases. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "decoder.vb",
@@ -23566,9 +23614,14 @@
       "id": "demuxer.v210",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23577,15 +23630,21 @@
         "name": "v210",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Raw v210 demuxer (rawvideodec.c v210 class): -video_size required (exit 234 'Picture size 0x0 is invalid'), -framerate, no pixel_format option (exit 8 'Option pixel_format not found.'); GET_PACKET_SIZE 48-pixel aligned packets with pts = index, a short final packet flagged corrupt (F=0x3 on stream copy; decoded when it matches a small-padding stride, else one decode error). Finite inputs only, bounded range reads. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "demuxer.v210x",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23594,7 +23653,8 @@
         "name": "v210x",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Raw v210x demuxer (rawvideodec.c v210x class, same 48-pixel aligned GET_PACKET_SIZE as v210, default decoder v210x): -video_size/-framerate, no pixel_format option; short final packet flagged corrupt. Finite inputs only. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "demuxer.vag",
@@ -26658,9 +26718,14 @@
       "id": "encoder.r10k",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26668,15 +26733,21 @@
       "reference": {
         "name": "r10k",
         "flags": "V....D"
-      }
+      },
+      "notes": "r10k encoder (r210enc.c) from gbrp10le only: (r<<22)|(g<<12)|(b<<2) unmasked, big-endian, no padding. Native-compared: 152 codec geometries with out-of-range samples and 40 CLI commands. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "encoder.r210",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -26684,7 +26755,8 @@
       "reference": {
         "name": "r210",
         "flags": "V....D"
-      }
+      },
+      "notes": "r210 encoder (r210enc.c) from gbrp10le only: (r<<20)|(g<<10)|b unmasked, big-endian, zero padding to 64 pixels. Native-compared: 152 codec geometries with out-of-range samples and 40 CLI commands. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "encoder.rawvideo",
@@ -27268,9 +27340,14 @@
       "id": "encoder.v210",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27278,7 +27355,8 @@
       "reference": {
         "name": "v210",
         "flags": "VF...D"
-      }
+      },
+      "notes": "v210 encoder (v210enc.c, v210enc_init.h, v210_template.c scalar path): yuv422p10le and yuv422p inputs, CLIP to 4..1019 / 1..254<<2, partial 2/4-pixel tail groups, zero line padding to 48 pixels, odd width refused with Native's encoder-open exit 234 before output (Native leaves an empty file). Format negotiation follows the probed Native choice (14 8-bit layouts convert to yuv422p through the swscale port with the configured arithmetic). Native-compared: 222 codec geometries with out-of-range samples and 1204 CLI commands (15 source layouts x 5 geometries x 4 frame limits x rawvideo/framecrc x 2 rates) plus explicit -pix_fmt forms. Routes via createMediaBackend and the Node launcher: -f rawvideo -> -c:v v210/r210/r10k -> -f rawvideo or framecrc; -f v210/-f v210x or -f rawvideo with a forced -c:v v210/v210x/r210/r10k decoder -> rawvideo/framecrc/stream copy/re-encode; frame limits, one video map, bitexact, overwrite policy, -xerror/-max_error_rate corrupt-tail and decode-error-rate exits (69/183) as Native. MOV/MP4/AVI/yuv4mpegpipe muxers (not implemented), avrp/avui/012v, 12-bit layouts, conversions into or out of 10/16-bit layouts, frame rates outside [5,101) fps, -ss/-t/-to, filters and other options are refused before output. Workers and Linux reference runs are not exercised. See docs/contributing/v210.md."
     },
     {
       "id": "encoder.vbn",
@@ -40592,9 +40670,14 @@
       "id": "pixelFormat.gbrp10le",
       "kind": "pixelFormat",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/v210.test.ts",
+        "tests/differential/v210-codec.test.ts",
+        "tests/differential/v210-cli.test.ts",
+        "tests/integration/v210-cli.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -40602,7 +40685,8 @@
       "reference": {
         "name": "gbrp10le",
         "flags": "IO..."
-      }
+      },
+      "notes": "gbrp10le frame storage for the packed 10-bit codecs only: highDepthPixelLayout (avutil) gives tight little-endian G,B,R planes; it is the r210/r10k decoder output and encoder input, and rawvideo gbrp10le input supports stream copy and identity rawvideo output. It is deliberately outside pixelLayout: swscale conversion, video filters and the general rawvideo engine do not handle it (requests needing a conversion are refused). Native-compared through the r210/r10k codec and CLI tests. See docs/contributing/v210.md."
     },
     {
       "id": "pixelFormat.gbrp10msbbe",

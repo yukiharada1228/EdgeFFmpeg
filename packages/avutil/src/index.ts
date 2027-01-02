@@ -25,6 +25,8 @@ export interface AudioPacketSchedule {
 }
 export {pixelLayout,PixelLayoutError} from './pixel-layout.js';
 export type {VideoPixelFormat,PixelPlaneLayout,PixelLayout} from './pixel-layout.js';
+export {highDepthPixelLayout,isHighDepthPixelFormat} from './high-depth-pixel-layout.js';
+export type {HighDepthPixelFormat,HighDepthPixelLayout} from './high-depth-pixel-layout.js';
 export {videoFrameRate,parseVideoFrameRate,VideoRateError} from './video-rate.js';
 
 export {parseVideoSize,VideoSizeError} from './video-size.js';

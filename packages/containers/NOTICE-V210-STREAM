@@ -1,0 +1,14 @@
+Raw v210 and v210x demuxing
+
+src/v210-stream.ts adapts the v210/v210x parts of FFmpeg
+libavformat/rawvideodec.c: GET_PACKET_SIZE (48-pixel aligned lines) from
+rawvideo_read_header and the av_get_packet read with pts = pos / packet_size
+and a short final packet flagged AV_PKT_FLAG_CORRUPT.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2001 Fabrice Bellard
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+Only finite inputs of known size are read, in bounded range reads, one packet
+at a time. The rawvideo muxer and framecrc writers here serialize one video
+stream; they do not execute or link FFmpeg at runtime.

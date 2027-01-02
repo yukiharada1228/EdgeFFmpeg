@@ -1,0 +1,20 @@
+Packed 10-bit video command routing
+
+src/packed-ten-bit-video.ts follows FFmpeg fftools behaviour for the scoped
+v210/v210x/r210/r10k routes: ffmpeg_demux.c (forced decoder via -c:v on the
+input, corrupt input packets ending the input under -xerror), ffmpeg_dec.c
+(decode error rate against -max_error_rate), libavformat/rawvideodec.c
+(v210 demuxer class without pixel_format) and the encoder pix_fmts lists of
+libavcodec/v210enc.c and r210enc.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and LICENSES in this package.
+The original source and full notices remain in the pinned upstream submodule.
+
+Scope: one input and one output, rawvideo or framecrc output only, frame
+limits, maps, bitexact and overwrite policy. Pixel conversion is limited to
+the fourteen probed 8-bit layouts that Native converts to yuv422p for v210,
+using the existing swscale port. MOV/AVI/yuv4mpegpipe muxers, time
+selection, filters and conversions into or out of 10/16-bit layouts are
+refused before any output is opened. A Native encoder-open failure (odd v210
+width) is reported with Native's exit status before output creation, whereas
+Native leaves an empty output file.

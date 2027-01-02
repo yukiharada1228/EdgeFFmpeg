@@ -144,3 +144,10 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {encodeV210,createV210Decoder,resolveV210Stride,v210Stride,v210PacketBytes,v210EncoderInitError,V210Error} from './v210.js';
+export type {PackedVideoCodecOptions,V210DecoderOptions,V210Decoder} from './v210.js';
+export {decodeV210x,v210xDecoderInitError} from './v210x.js';
+export type {V210xDecodeOptions} from './v210x.js';
+export {decodeR210,encodeR210,r210AlignedWidth,r210PacketBytes} from './r210.js';
+export type {R210Codec,R210DecodeOptions} from './r210.js';

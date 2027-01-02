@@ -1,0 +1,25 @@
+Scoped v210 and v210x codecs
+
+src/v210.ts adapts the scalar v210 encoder and decoder of FFmpeg
+libavcodec/v210enc.c, v210enc_init.h (CLIP, WRITE_PIXELS,
+v210_planar_pack_8_c/10_c, encode_init), v210_template.c (v210_enc_8/10,
+line padding), v210dec.c (decode_row, v210_stride, decode_frame stride
+selection, custom_stride AVOption, decode_init thread_count) and
+v210dec_init.h (READ_PIXELS, v210_planar_unpack_c).
+src/v210x.ts adapts libavcodec/v210x.c (decoder only).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (C) 2009 Michael Niedermayer <michaelni@gmx.at>
+Copyright (c) 2009 Baptiste Coudurier <baptiste dot coudurier at gmail dot com>
+LGPL-2.1-or-later. See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation: only the portable C paths (the x86
+SIMD init hooks produce identical bytes and are not ported). A53/AFD side
+data, the C210 INFO header skip and the bxy2 strideless fallback depend on
+codec tags or side data this project never sets and are not ported. On the
+stride path decode_init() sets thread_count to av_clip(threads,1,height/4),
+which is zero below four lines; Native then decodes no slice and returns an
+unwritten frame, so such frames are refused instead of guessed. Custom
+strides whose last line would read past the 64 zero padding bytes are
+refused. Packets beyond the payload read as the zeroed
+AV_INPUT_BUFFER_PADDING_SIZE area, as in Native.

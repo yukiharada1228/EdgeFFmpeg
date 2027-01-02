@@ -80,3 +80,5 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+export {openFixedPacketVideo,muxPackedVideo,v210DemuxPacketBytes,PackedVideoStreamError} from './v210-stream.js';
+export type {FixedPacketVideoOptions,FixedPacketVideoInfo,FixedPacketVideoInput,PackedVideoMuxOptions} from './v210-stream.js';
