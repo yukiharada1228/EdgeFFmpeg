@@ -1,0 +1,23 @@
+src/webp-input.ts and the WebP parts of src/image2-input.ts adapt, from the
+pinned FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/img2dec.c (the webp_pipe demuxer: webp_probe, the img2pipe
+  options frame_size/framerate/pixel_format/video_size/loop, the pipe reads
+  through ../containers/src/webp-pipe.ts, see ../containers/NOTICE-WEBP-PIPE;
+  the image2 demuxer's WEBP tag). Copyright (c) 2000, 2001, 2002 Fabrice
+  Bellard, (c) 2004 Michael Niedermayer.
+- libavformat/webp_anim_dec.c (webp_anim_probe, whose AVPROBE_SCORE_MAX claims
+  animated files; the demuxer itself is refused). Copyright (c) 2020 Pexeso
+  Inc., (c) 2026 Ramiro Polla.
+- libavformat/demux.c (avformat_find_stream_info: the codec parameters a failed
+  decode leaves in the codec context) and fftools/ffmpeg_filter.c (the fallback
+  parameters the filter graph is configured from at EOF), fftools/ffmpeg_dec.c
+  (decode errors, -xerror, the max_error_rate check). Copyright (c) 2000, 2001,
+  2002 Fabrice Bellard; (c) 2000-2003 Fabrice Bellard and contributors.
+
+The pictures are decoded by ../avcodec/src/webp/ (see
+../avcodec/NOTICE-WEBP-DECODER).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

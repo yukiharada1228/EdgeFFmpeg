@@ -219,6 +219,10 @@ The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md
 vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
 WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`
 byte-exact with native.
+The [WebP still-image decoder and the webp_pipe demuxer](docs/contributing/webp-decoder.md) port
+webp.c (VP8 lossy through the VP8 decoder, VP8X with raw or VP8L-compressed ALPH, full VP8L
+lossless decoding), webp_parser.c and img2dec.c's webp_pipe, and decode probed `.webp` files,
+pipes and image2 sequences to rawvideo, framecrc and framemd5 byte-exact with native.
 
 An [IMA WAV ADPCM decoder API](docs/contributing/ima-wav.md) now supports bounded
 mono/stereo blocks with 2–5-bit codes, owned planar PCM and Native-tested byte

@@ -38,6 +38,8 @@ import {executeMpegVideoContainer,executeMpegVideoInput,mpegVideoDecodeOutput,mp
 import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawInput} from './h264-raw-input-cli.js';
 import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawInput} from './hevc-raw-input-cli.js';
 import {routeVp8Ivf} from './vp8-ivf.js';
+import {routeWebpInput} from './webp-input.js';
+import {webpAnimProbeScore,webpProbeScore} from '@edge-ffmpeg/avcodec';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
 import type {H264BackendConfiguration} from './mp4-h264.js';
 import {createBmpBackend} from './bmp-stream.js';
@@ -235,6 +237,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // decoded to rawvideo/framecrc/framemd5 or stream-copied into the ivf muxer; WebM/Matroska VP8 tracks decoded to the
       // same outputs and VP8/VP9 tracks copied into -f ivf/.ivf outputs. Other commands fall through.
       {const routed=await routeVp8Ivf(command,context,{pixelArithmetic});if(routed)return routed;}
+      // WebP (webp.c and img2dec.c webp_pipe): -f webp_pipe, or one undeclared input whose head webp_probe claims (RIFF/WEBP,
+      // score 99), decoded to rawvideo/framecrc/framemd5 or stream-copied; animated files (webp_anim, score 100) are refused.
+      {const routed=await routeWebpInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
       // Raw H.264 (h264dec.c): -f h264, or one undeclared input named .h264/.264/.h26l/.avc that the h264 probe claims (and
       // the MP4 and MPEG-TS probes, which score higher, do not). Other undeclared names are not content-probed here.
       if(h264RawInputDeclared(command))return executeH264RawInput(command,context,{h264:options.h264,probeScore:0});
@@ -544,6 +549,15 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
         // The output adapters above rewrite the command to rawvideo; the GIF route is verified for its own outputs only.
         if(image2||gif||yuv4mpeg||aviVideo)unsupported('GIF input is implemented for rawvideo, framecrc, framemd5 and image2pipe (bmp/qoi) outputs only');
         return createGifBackend(pixelArithmetic,numericProfile,true).execute(command,context);
+      }
+      // WebP content under another name: webp_probe claims it here, from the already accepted reader.
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')){
+        const head=acceptedReader.size>=12n?await acceptedReader.readAt(0n,Number(acceptedReader.size<32n?acceptedReader.size:32n),context.signal):new Uint8Array(0);
+        if(webpAnimProbeScore(head)||webpProbeScore(head)){
+          if(image2||gif||yuv4mpeg||aviVideo)unsupported('WebP input is implemented for rawvideo, framecrc, framemd5 and image2pipe (stream copy) outputs only');
+          const routed=await routeWebpInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment,accepted:acceptedReader});
+          if(routed)return routed;
+        }
       }
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}

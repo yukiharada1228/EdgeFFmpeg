@@ -8998,9 +8998,12 @@
       "id": "codec.webp",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -9008,7 +9011,8 @@
       "reference": {
         "name": "webp",
         "flags": "D.VILS"
-      }
+      },
+      "notes": "webp: decoding see decoder.webp (still VP8, VP8X+ALPH and VP8L pictures from webp_pipe, probed .webp files and the image2 demuxer to yuv420p/yuva420p/argb rawvideo, framecrc and framemd5, byte-exact against the pinned Native ffmpeg; animated WebP and EXIF refused); stream copy of webp_pipe/image2 packets to framecrc/framemd5/rawvideo/image2pipe. No encoder (the pinned reference build has none). See docs/contributing/webp-decoder.md."
     },
     {
       "id": "codec.webp_anim",
@@ -17318,9 +17322,12 @@
       "id": "decoder.webp",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -17328,7 +17335,8 @@
       "reference": {
         "name": "webp",
         "flags": "VF...D"
-      }
+      },
+      "notes": "Port of the still-image path of libavcodec/webp.c (packages/avcodec/src/webp/, NOTICE-WEBP-DECODER): webp_decode_frame's RIFF chunk walk (VP8, VP8L, VP8X with the canvas size check, ALPH, ICCP and XMP kept as data, unknown chunks skipped, trailing junk ending the walk, the first image chunk winning); VP8 lossy pictures through the VP8 decoder (decoder.vp8, key frames only, the chunk's following packet bytes passed as the decoder's overread) to yuv420p, or yuva420p with an ALPH chunk stored raw or as a headerless VP8L stream and the none/horizontal/vertical/gradient inverse filters; VP8L lossless pictures to argb: the checked little-endian bit reader, simple and normal prefix codes through ff_vlc_init_from_lengths/get_vlc2 tables (8-bit root, incomplete codes read as -1, over-subscribed codes rejected), meta prefix codes (entropy image), the colour cache, LZ77 with the 120 short distances, and the predictor (14 modes, with webp.c's top-right rule), colour, subtract-green and colour-indexing (1/2/4/8 pixels per byte) transforms. Statuses follow Native: AVERROR_INVALIDDATA (183) for broken chunks and bitstreams, AVERROR(EINVAL) (234) for sizes ff_set_dimensions/av_image_check_size reject, and the codec context keeps the size and pixel format of a failed picture (find_stream_info's fallback: a framemd5 header and the error-rate status 69). Byte-exact against the pinned Native ffmpeg (tests/differential/webp-decoder.test.ts: 59 still pictures encoded by libwebp 1.6.0 cwebp over lossy qualities, methods, segments, simple/strong filters, odd, 1x1, 300x1 and 1x77 sizes, raw/compressed/quantized alpha with each filter method, lossless presets 0-9, near-lossless, 2/4/11/200-colour palettes, grey, 400x300 with entropy images and colour caches, synthesized chunk variants; predictor transforms over colour-index-packed pixels written by tests/helpers/webp-synth.ts; pipes, image2 sequences, truncated and invalid files with -xerror and -max_error_rate, stream copy, the Node CLI launcher). Refused before any output: animated WebP (VP8X animation flag, ANIM/ANMF chunks; decoder.webp_anim stays unimplemented), EXIF chunks (Native attaches the EXIF metadata, whose orientation the CLI autorotates), raw alpha shorter than the picture and predictor transforms that read the unwritten pixel past a colour-index-packed row (uninitialised frame memory in Native), VP8 data that ends mid-frame, key frames with segmentation but no map update, the clamping_type bit, pixel format or size changes inside a pipe or sequence, and every output but rawvideo/framecrc/framemd5 (image2pipe for stream copy). See docs/contributing/webp-decoder.md."
     },
     {
       "id": "decoder.webp_anim",
@@ -24489,9 +24497,12 @@
       "id": "demuxer.webp_pipe",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/webp-decoder.test.ts",
+        "tests/unit/webp-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -24500,7 +24511,8 @@
         "name": "webp_pipe",
         "kind": "demuxer",
         "flags": "D"
-      }
+      },
+      "notes": "Port of the webp_pipe demuxer of libavformat/img2dec.c (packages/containers/src/webp-pipe.ts, packages/avformat/src/webp-input.ts, NOTICE-WEBP-PIPE): webp_probe (RIFF then WEBP: AVPROBE_SCORE_MAX - 1, losing to webp_anim's 100 for animated files, which are refused), the pipe branch of ff_img_read_header/ff_img_read_packet (4096-byte reads, AVSTREAM_PARSE_FULL), libavcodec/webp_parser.c over ff_combine_frame (frames split at each RIFF/WEBP header, junk kept with the preceding picture or as a packet of its own, headers straddling reads, the EOF flush) and compute_pkt_fields' timestamps (0, 1, 2... in 1/framerate, duration 1). Declared with -f webp_pipe (options -framerate, -c:v webp, -autorotate) or probed for undeclared inputs; .webp files in the image2 demuxer (single files and numbered sequences) decode through the same decoder. Decoded pictures go through the image2 input pipeline: decode errors, -xerror, -max_error_rate, the empty or header-only output when no picture decodes, rawvideo (cfr) and framecrc/framemd5 (vfr), -frames:v, -map 0:v, -bitexact, stream copy. Byte-exact against the pinned Native ffmpeg (tests/differential/webp-decoder.test.ts). Refused: -frame_size, -loop, -pixel_format, -video_size, pictures whose size or pixel format changes, filters and other outputs. See docs/contributing/webp-decoder.md."
     },
     {
       "id": "demuxer.webvtt",

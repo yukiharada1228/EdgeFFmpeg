@@ -44,7 +44,7 @@ export async function probeImage2(filesystem:VirtualFileSystem,request:Image2Pro
  }
  const codec=image2DemuxerCodec(path);
  if(codec===null)throw new FFprobeRefusal('image2 input whose file extension names no image codec (per-packet format probing) is not supported by the ffprobe port');
- if(!image2InputCodecs.includes(codec)||codec==='gif')throw new FFprobeRefusal(`image2 input with the ${codec} decoder is not supported by the ffprobe port`);
+ if(!image2InputCodecs.includes(codec)||codec==='gif'||codec==='webp')throw new FFprobeRefusal(`image2 input with the ${codec} decoder is not supported by the ffprobe port`);
  const maxFrameBytes=Math.min(request.maxProbeBytes,1<<26),maxPacketBytes=Math.min(request.maxProbeBytes,1<<26);
  const demux={patternType,startNumber:settings.startNumber,startNumberRange:settings.startNumberRange,loop:settings.loop,frameRate:settings.frameRate,maxPacketBytes,maxReadBytes:request.maxReadBytes,signal};
  const source=image2DemuxSource(filesystem);
