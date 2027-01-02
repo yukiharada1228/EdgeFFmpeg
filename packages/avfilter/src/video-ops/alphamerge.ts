@@ -83,7 +83,7 @@ export function alphamergeVideoFrames(main:VideoFrameData,alpha:VideoFrameData|n
 const pads=(token:FilterToken):FilterPads<AlphamergeStep>=>({inputs:2,outputs:1,configuration:parseAlphamergeOptions(token.options)});
 /** Two-input alphamerge through framesync on the graph, stream, actor and timed paths (no linear path: two inputs).
  * Runtime commands are refused. */
-export const alphamergeOperator=defineVideoOperator<AlphamergeStep>({name:'alphamerge',role:'join',paths:['graph','stream','actor','timed'],refusesCommands:true,
+export const alphamergeOperator=defineVideoOperator<AlphamergeStep>({name:'alphamerge',role:'join',paths:['graph','stream','actor','timed'],readsColorProperties:['range'],refusesCommands:true,
  examples:['split[a][b];[a]format=yuva420p[m];[b]format=gray[k];[m][k]alphamerge','split[a][b];[a]format=rgba[m];[b]hflip,format=gray[k];[m][k]alphamerge=shortest=1'],
  parse:pads,
  formats:()=>alphamergePixelFormats,

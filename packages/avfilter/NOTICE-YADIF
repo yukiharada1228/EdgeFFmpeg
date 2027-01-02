@@ -20,9 +20,9 @@ The adaptation ports the C reference paths only (the pinned arm64 build has
 no yadif assembly; the x86 asm is not ported). It runs on the eight-bit planar
 layouts with frame storage here (gray, yuv420p, yuv422p, yuv444p, yuva420p,
 gbrp and the yuvj links); the 16-bit row kernel is the same macro over 16-bit
-samples and is covered by unit tests only. Frames flagged interlaced are
-refused where Native reads the flag (parity=auto, deint=interlaced) because
-their field order is not carried; the timeline (enable=), closed-caption
+samples and is covered by unit tests only. Where Native reads the frame
+flags (parity=auto, deint=interlaced), the interlaced and top-field-first
+flags set by the field filters are read as yadif_common.c does; the timeline (enable=), closed-caption
 passthrough (ccfifo), the generic threads, thread_type and extra_hw_frames
 options, general option expressions, quoting and '/option' file values are
 refused.

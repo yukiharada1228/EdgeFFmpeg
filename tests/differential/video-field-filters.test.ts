@@ -104,6 +104,25 @@ it('matches Native field filters on every source for the scoped spellings',async
  }
  expect(failures.slice(0,4).join('\n'),String(failures.length)).toBe('');expect(checked).toBeGreaterThan(500);
 },1800000);
+/** Frames flagged by the field filters reaching the other readers and pass-through nodes of the timed path: trim and select
+ * (interlace_type reads both flags), yadif and bwdif (parity=auto and deint=interlaced read them), on every scheduler. */
+export const flagReaders=[
+ 'weave,trim=start_frame=1','setfield=tff,select=not(mod(n\\,2))','telecine,trim=end_frame=4','setfield=tff,trim=start_frame=1,separatefields','doubleweave,trim=start_frame=2,fieldorder=bff',
+ 'weave,select=eq(interlace_type\\,TOPFIRST)','weave=b,select=eq(interlace_type\\,BOTTOMFIRST)','telecine,select=eq(interlace_type\\,TOPFIRST)','telecine=b,select=eq(interlace_type\\,PROGRESSIVE)','setfield=bff,setfield=prog,select=eq(interlace_type\\,PROGRESSIVE)+eq(n\\,1)',
+ 'setfield=tff,yadif','weave,yadif','weave=b,yadif=mode=1:deint=interlaced','setfield=bff,yadif=deint=interlaced','setfield=bff,yadif=mode=send_field','telecine,yadif=deint=interlaced','telecine=b,yadif=1',
+ 'setfield=tff,bwdif','telecine,bwdif=deint=interlaced','weave=b,bwdif=mode=send_frame','setfield=bff,bwdif=deint=interlaced:parity=auto','weave,trim=start_frame=1,yadif','setfield=bff,yadif,select=eq(interlace_type\\,PROGRESSIVE)',
+ 'setfield=tff,yadif=1,separatefields','telecine,bwdif,separatefields','weave,yadif,fieldorder=bff','setfield=tff,yadif=deint=interlaced,setpts=PTS*2+INTERLACED'
+] as const;
+it.each(schedulers)('matches Native trim, select, yadif and bwdif on frames flagged by the field filters on the %s scheduler',async scheduler=>{
+ const failures:string[]=[];let checked=0;
+ // yadif and bwdif take eight-bit planar formats and at least 3 lines; fieldorder a format without vertical subsampling.
+ const planar=sources.filter(source=>['yuv420p','gray','yuv422p','yuv444p','gbrp'].includes(source.format)&&source.frames>0&&source.size!=='13x4');
+ for(const [c,chain]of flagReaders.entries())for(const [t,time]of ([[[],[]],[['-ss','0.1'],[]],[[],['-frames:v','3']]] as const).entries()){
+  const candidates=planar.filter(source=>fits(chain,source)),source=candidates[(c*13+t*29)%candidates.length]!;
+  checked++;await compare(chain,source,time,(c+t)%3,(c+t)%2===1,scheduler,failures);
+ }
+ expect(failures.slice(0,4).join('\n'),String(failures.length)).toBe('');expect(checked).toBe(flagReaders.length*3);
+},1800000);
 /** Native ff_filter_opt_parse whitespace, positional order, overrides, unit constants and the numeric option forms. */
 export const syntax=['weave= first_field = 1 ','weave=first_field=t','weave=first_field=top:first_field=bottom','doubleweave=1','doubleweave=first_field=max','telecine=1:22',
  'telecine=b:pattern=33','telecine=pattern=2:pattern=32','telecine= pattern = 23 ','fieldorder=0','fieldorder=order=tff','fieldorder=order=default','setfield=mode=bff','setfield=1',
@@ -161,6 +180,12 @@ it('refuses unproven field filter options, shapes and paths before opening outpu
   ['yuv422p-16x12-25-5',['-vf','setparams=range=pc,format=gbrp'],'setparams colour properties followed by a pixel format or size conversion (scale) are not implemented'],
   ['yuv422p-16x12-25-5',['-vf','setparams=colorspace=bt709,scale=8:6'],'setparams colour properties followed by a pixel format or size conversion (scale) are not implemented'],
   ['yuv422p-16x12-25-5',['-vf','setparams=chroma_location=top','-pix_fmt','yuv420p'],'setparams colour properties followed by a pixel format or size conversion (scale) are not implemented'],
+  ['yuv420p-16x12-25-5',['-vf','setparams=range=pc,blackdetect=d=0:pix_th=0.05'],'blackdetect after setparams range is not implemented (frames here do not carry the colour properties blackdetect reads)'],
+  ['yuv420p-16x12-25-5',['-vf','setparams=range=tv,setfield=tff,blackdetect'],'blackdetect after setparams range is not implemented (frames here do not carry the colour properties blackdetect reads)'],
+  ['bgra-16x12-25-5',['-vf','setparams=color_trc=bt709,palettegen'],'palettegen after setparams color_trc is not implemented (frames here do not carry the colour properties palettegen reads)'],
+  ['yuv422p-16x12-25-5',['-vf','weave,tmix=frames=2,select=not(mod(n\\,2))'],'select after tmix on frames with field flags set upstream is not implemented'],
+  ['yuv422p-16x12-25-5',['-vf','telecine,tmix=frames=2,yadif'],'yadif after tmix on frames with field flags set upstream is not implemented'],
+  ['yuv422p-16x12-25-5',['-vf','setfield=tff,tmix=frames=2,bwdif=deint=interlaced'],'bwdif after tmix on frames with field flags set upstream is not implemented'],
   ['yuv420p-16x12-25-5',['-vf','fieldorder'],'Video filter fieldorder input negotiates yuyv422, which is not implemented'],
   ['yuv422p-16x12-25-5',['-filter_complex','[0:v]split[a][b];[a]separatefields[x];[b]null[y]','-map','[x]','-c:v','rawvideo','-f','rawvideo','/other','-map','[y]'],several('separatefields')],
   ['yuv422p-16x12-25-5',['-filter_complex','[0:v]setfield=tff[a];[0:v]null[b];[a][b]hstack[out]','-map','[out]'],several('setfield')]

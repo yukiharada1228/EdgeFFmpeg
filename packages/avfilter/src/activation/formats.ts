@@ -10,8 +10,10 @@ import type {GraphVideoStep} from "./resolver.js";
 import {videoOperator} from "../video-ops/registry.js";
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,executableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from "../video-ops/formats.js";
 import {VideoFilterParseError} from "../video-ops/descriptor.js";
-import type {VideoUpstreamNode} from "../video-ops/descriptor.js";
+import type {VideoUpstreamNode,VideoColorProperty} from "../video-ops/descriptor.js";
 import type {FormatGroup as Group} from "../video-ops/formats.js";
+/** setparams option names of the frame colour properties. */
+const colorOptionNames:Readonly<Record<VideoColorProperty,string>>={range:"range",colorPrimaries:"color_primaries",colorTrc:"color_trc",colorspace:"colorspace",chromaLocation:"chroma_location",alphaMode:"alpha_mode"};
 export interface Geometry{readonly sampleAspectRatio?:Rational;readonly format:string;readonly width:number;readonly height:number}
 export type NegotiatedStep=GraphVideoStep|{readonly name:'source';readonly geometry:Geometry}|{readonly name:'sink'|'#ptsfloor'};
 interface Node {step:NegotiatedStep;inputs:Link[];outputs:Link[];inputGroups:Group[];outputGroups:Group[]}
@@ -79,9 +81,12 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  // Configurations completed from the chain feeding input 0 (fieldorder), then colour properties that no converter here reads.
  const converts=(node:Node)=>{const input=node.inputs[0]?.geometry,output=node.outputs[0]?.geometry;return !!input&&!!output&&(input.format!==output.format||input.width!==output.width||input.height!==output.height);};
  for(const node of registration){const op=videoOperator(node.step.name);if(!op?.upstreamStep)continue;const chain:VideoUpstreamNode[]=[];for(let link=node.inputs[0];link&&chain.length<=registration.length;link=link.from.inputs[0])chain.push(Object.freeze({name:link.from.step.name,step:link.from.step,automatic:automaticNodes.has(link.from),converts:converts(link.from)}));node.step=op.upstreamStep(node.step as never,chain,node.inputs[0]!.geometry!) as NegotiatedStep;}
- for(const node of registration){if(videoOperator(node.step.name)?.colorProperties?.(node.step as never)!==true)continue;
+ for(const node of registration){if(!videoOperator(node.step.name)?.colorProperties?.(node.step as never).length)continue;
   const pending=[...node.outputs.map(link=>link.to)],seen=new Set<Node>();
-  while(pending.length){const next=pending.pop()!;if(seen.has(next))continue;seen.add(next);if(next.step.name==='scale'&&converts(next))throw new VideoFilterParseError(`${node.step.name} colour properties followed by a pixel format or size conversion (${next.step.name}) are not implemented`,1,'unsupported-filter');for(const link of next.outputs)pending.push(link.to);}
+  const set=videoOperator(node.step.name)!.colorProperties!(node.step as never);
+  while(pending.length){const next=pending.pop()!;if(seen.has(next))continue;seen.add(next);if(next.step.name==='scale'&&converts(next))throw new VideoFilterParseError(`${node.step.name} colour properties followed by a pixel format or size conversion (${next.step.name}) are not implemented`,1,'unsupported-filter');
+   const read=videoOperator(next.step.name)?.readsColorProperties?.find(property=>set.includes(property));if(read!==undefined)throw new VideoFilterParseError(`${next.step.name} after ${node.step.name} ${colorOptionNames[read]} is not implemented (frames here do not carry the colour properties ${next.step.name} reads)`,1,'unsupported-filter');
+   for(const link of next.outputs)pending.push(link.to);}
  }
  const indices=new Map(registration.map((node,index)=>[node,index])),originalIndices=new Map(nodes.map((node,index)=>[node,index])),sinkIndices=new Map(sinks.map((node,index)=>[node,index]));
  const registered=Object.freeze(registration.map((node,index)=>{const snapshot=Object.freeze(Object.fromEntries(Object.entries(node.step).map(([key,value])=>[key,Array.isArray(value)?Object.freeze([...value]):value]))) as NegotiatedStep;return Object.freeze({index,step:snapshot,originalIndex:originalIndices.get(node)??null,sourceIndex:sourceBindings.get(node)??null,sinkIndex:sinkIndices.get(node)??null,automatic:automaticNodes.has(node),inputs:Object.freeze(node.inputs.map(link=>link.geometry!)),outputs:Object.freeze(node.outputs.map(link=>link.geometry!))});}));

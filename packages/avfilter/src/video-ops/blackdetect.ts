@@ -75,7 +75,7 @@ export function createBlackdetectConverter<F>(step:BlackdetectStep,input:VideoRa
 }
 /** enable= fails like Native (no timeline support); runtime commands are refused. Chain-only rate operator: frames pass
  * through the activation actors and the timed executor, which carry the filter log. */
-export const blackdetectOperator=defineVideoOperator<never,BlackdetectStep>({name:'blackdetect',role:'rate',paths:['actor','timed'],chainOnly:true,refusesCommands:true,uninitLog:true,reportsFrames:true,
+export const blackdetectOperator=defineVideoOperator<never,BlackdetectStep>({name:'blackdetect',role:'rate',paths:['actor','timed'],readsColorProperties:['range'],chainOnly:true,refusesCommands:true,uninitLog:true,reportsFrames:true,
  examples:['blackdetect','blackdetect=d=0:pic_th=0.5','blackdetect=0.1:0.9:0.2,hflip'],
  parseTimed:token=>({inputs:1,outputs:1,configuration:parseBlackdetectOptions(token.options)}),
  formats:step=>step.alpha?blackdetectAlphaPixelFormats:blackdetectPixelFormats,

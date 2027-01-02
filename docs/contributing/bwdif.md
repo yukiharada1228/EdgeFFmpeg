@@ -135,10 +135,12 @@ unit tests only.
 
 ### Interlaced flags and memory
 
-As for yadif: frames flagged interlaced are refused where Native reads the
-flag (`parity=auto`, `deint=interlaced`), with
-`bwdif of frames flagged interlaced is not implemented (their field order is not carried)`;
-declared rawvideo sources are progressive and `-top` is refused. The
+As for yadif: where Native reads the flags (`parity=auto`,
+`deint=interlaced`), the top-field and interlaced flags the field filters set
+are read, outputs clear the interlaced flag and keep `cur`'s top-field flag,
+and a rate operator outside the field family between a flag setter and bwdif
+is refused at plan time; declared rawvideo sources are progressive and `-top`
+is refused. The
 converter holds at most `prev`, `cur` and `next` plus the arriving frame,
 accounted against the state budget, and checks each output against
 `maxFrameBytes`.

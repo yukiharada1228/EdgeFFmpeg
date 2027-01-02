@@ -134,7 +134,7 @@ export function separatefieldsClock(input:VideoRateClock):VideoRateClock{
  * prev + cur, or NOPTS), then its own first field (pts * 2); the first field is the bottom one unless the frame is top field
  * first. Both fields leave with AV_FRAME_FLAG_INTERLACED cleared, their own duration and top-field flag. EOF flushes the
  * pending field with pts prev + the EOF pts, which becomes the output EOF pts (the EOF pts itself, in the input time base,
- * without a pending field). Another input status ends the output with its pts.
+ * without a pending field). Another input status is acknowledged and ignored (no output status), as Native's activate does.
  */
 export function createSeparatefieldsConverter<F>(options:VideoRateConverterOptions<F>={}):BufferedRateConverter<F>{
  const {video,maxFrameBytes,tff}=accessors('separatefields',options);
@@ -160,9 +160,11 @@ export function createSeparatefieldsConverter<F>(options:VideoRateConverterOptio
     const held=port.take();
     if(held){filterFrame(held);return {kind:'frame',output:queue.shift()!};}
     const acknowledged=port.acknowledge();
-    if(acknowledged){
+    // Only AVERROR_EOF is acted on (flush_frame, ff_outlink_set_status); any other acknowledged status falls through to
+    // FF_FILTER_FORWARD_WANTED and FFERROR_NOT_READY without setting an output status.
+    if(acknowledged&&acknowledged.status===AVERROR_EOF){
      const pts=acknowledged.pts??NOPTS;let out=pts;
-     if(acknowledged.status===AVERROR_EOF&&second){out=int64(second.pts+pts);emitSecond(out);}
+     if(second){out=int64(second.pts+pts);emitSecond(out);}
      ended={status:acknowledged.status,pts:statusPts(out)};
      return queue.length?{kind:'frame',output:queue.shift()!}:{kind:'status',status:ended.status,pts:ended.pts};
     }

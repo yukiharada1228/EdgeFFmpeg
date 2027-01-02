@@ -41,13 +41,14 @@ function setparamsOperator(name:'setparams'|'setfield'){
   rateConverter<F>(step:SetparamsStep,input:VideoRateClock,options:VideoRateConverterOptions<F>={}):VideoRateConverter<F>{
    return Object.assign(createSetparamsConverter<F>(name,step.mode,options),{outputClock:clock(input)});
   },
-  colorProperties:step=>[step.range,step.colorPrimaries,step.colorTrc,step.colorspace,step.chromaLocation,step.alphaMode].some(value=>value>=0),
+  colorProperties:step=>(['range','colorPrimaries','colorTrc','colorspace','chromaLocation','alphaMode'] as const).filter(property=>step[property]>=0),
   stateful:()=>false});
 }
 /**
  * Actor and timed paths of single-input chains, metadata only: every frame passes unchanged with its field flags set by
- * field_mode. The colour properties are accepted (no output here carries them) and any pixel format or size conversion
- * downstream of them, where Native's converter reads them, is refused at plan time.
+ * field_mode. The colour properties are accepted (no output here carries them); any pixel format or size conversion
+ * downstream of them, where Native's converter reads them, and any downstream filter reading a property set here
+ * (blackdetect range, palettegen color_trc, ...) are refused at plan time.
  */
 export const setparamsOperatorDescriptor=setparamsOperator('setparams');
 export const setfieldOperator=setparamsOperator('setfield');

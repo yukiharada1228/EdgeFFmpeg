@@ -97,7 +97,7 @@ export function createSsimInstance(step:SsimStep,context:VideoJoinContext):Video
 }
 const pads=(token:FilterToken):FilterPads<SsimStep>=>({inputs:2,outputs:1,configuration:parseSsimOptions(token.options)});
 /** Timeline (enable=) and runtime commands are refused; the main frame passes with lavfi.ssim.* metadata. */
-export const ssimOperator=defineVideoOperator<SsimStep>({name:'ssim',role:'join',paths:['graph','stream','actor','timed'],refusesCommands:true,
+export const ssimOperator=defineVideoOperator<SsimStep>({name:'ssim',role:'join',paths:['graph','stream','actor','timed'],readsColorProperties:['range'],refusesCommands:true,
  examples:['split,ssim','split[a][b];[a][b]ssim=eof_action=endall','split[a][b];[b]vflip[c];[a][c]ssim=shortest=1'],
  parse:pads,formats:()=>ssimPixelFormats,geometry:(_step,inputs)=>ssimGeometry(inputs),
  frameSyncLayout:step=>frameSyncLayout(step.frameSync),outputFiles:step=>step.statsFile===null?[]:[step.statsFile],syncInstance:(step,context)=>createSsimInstance(step,context),stateful:()=>true});

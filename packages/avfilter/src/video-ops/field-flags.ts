@@ -18,12 +18,13 @@ const passThrough=new Set(['setfield','setparams','setpts','#ptsfloor','format',
 /**
  * Flags of frames here are exact when every node between the nearest flag setter and the reader propagates them as Native:
  * identity, frame, resize, retime and select roles keep the event flags (vf_scale.c restores them after converting);
- * rate operators outside the family and fps rebuild frames without them. A chain without any flag setter
+ * yadif and bwdif clear the interlaced flag and keep cur's top-field flag (yadif_common.c); other rate operators outside
+ * the family rebuild frames without them. A chain without any flag setter
  * carries progressive, bottom-field frames only.
  */
 export function requireFieldFlags(filter:string,upstream:readonly VideoUpstreamNode[]):void{
  for(const [index,node]of upstream.entries()){
-  if(fieldFamily.has(node.name)||['source','#ptsfloor','scale','format','fps'].includes(node.name))continue;
+  if(fieldFamily.has(node.name)||['source','#ptsfloor','scale','format','fps','yadif','bwdif'].includes(node.name))continue;
   const role=videoOperator(node.name)?.role;
   if(role==='identity'||role==='frame'||role==='resize'||role==='retime'||role==='select')continue;
   if(upstream.slice(index+1).some(setsFlags))throw optionRefusal(`${filter} after ${node.name} on frames with field flags set upstream is not implemented`);
@@ -41,7 +42,8 @@ export function fieldorderWritable(upstream:readonly VideoUpstreamNode[]):boolea
  // Does an interlaced frame reach fieldorder at all?
  let interlaced=false;
  for(const node of upstream){
-  if(node.name==='separatefields'||node.name==='source')break;
+  // separatefields, yadif and bwdif clear AV_FRAME_FLAG_INTERLACED on every frame they output.
+  if(node.name==='separatefields'||node.name==='yadif'||node.name==='bwdif'||node.name==='source')break;
   if((node.name==='setfield'||node.name==='setparams')&&(node.step as {readonly mode?:number}).mode===2)break;
   if(setsFlags(node)&&node.name!=='fieldorder'){interlaced=true;break;}
  }

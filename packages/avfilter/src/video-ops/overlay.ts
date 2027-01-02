@@ -80,7 +80,7 @@ export function overlayJoinSync(step:OverlayStep):VideoJoinSync{
 }
 function overlayPads(token:FilterToken):FilterPads<OverlayStep>{return {inputs:2,outputs:1,configuration:parseOverlayOptions(token.options)};}
 const planError=(error:unknown)=>error instanceof VideoOverlayError?refusal(error.message):error;
-export const overlayOperator=defineVideoOperator<OverlayStep>({name:'overlay',role:'join',paths:['graph','stream','actor','timed'],
+export const overlayOperator=defineVideoOperator<OverlayStep>({name:'overlay',role:'join',paths:['graph','stream','actor','timed'],readsColorProperties:['alphaMode'],
  examples:['split,overlay=2:2','split[a][b];[b]scale=4:4[c];[a][c]overlay=x=W-w:y=H-h:eof_action=pass:format=rgb'],
  parse:overlayPads,
  formats:step=>overlayMainFormats(step.format),

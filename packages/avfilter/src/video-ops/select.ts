@@ -6,6 +6,7 @@ import {compileExpression} from '@edge-ffmpeg/avutil';
 import {filterToken} from '../video-syntax.js';
 import {createVideoSelectSelector,selectVariables} from '../frame-select.js';
 import {VideoFilterParseError,defineVideoOperator} from './descriptor.js';
+import {requireFieldFlags} from './field-flags.js';
 export type SelectStep={readonly name:'select';readonly expression:string};
 export interface VideoSelectOptions {readonly expression:string;readonly outputs:number}
 type Field='expression'|'outputs';
@@ -91,4 +92,6 @@ export const selectOperator=defineVideoOperator<never,SelectStep>({name:'select'
  parseTimed:token=>({inputs:1,outputs:1,configuration:Object.freeze({name:'select' as const,expression:parseVideoSelectOptions(token.options).expression})}),
  // config_input runs per instance with the negotiated link time base.
  selector:(step,timeBase,numericProfile)=>{if(numericProfile===undefined)throw new Error('select needs an explicit expression numericProfile');return createVideoSelectSelector(step.expression,timeBase,numericProfile);},
+ // interlace_type reads AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST of the frames.
+ upstreamStep:(step,upstream)=>{requireFieldFlags('select',upstream);return step;},
  refusesCommands:true,stateful:()=>true});

@@ -89,7 +89,7 @@ export function createPsnrInstance(step:PsnrStep,context:VideoJoinContext):Video
 }
 const pads=(token:FilterToken):FilterPads<PsnrStep>=>({inputs:2,outputs:1,configuration:parsePsnrOptions(token.options)});
 /** Timeline (enable=) and runtime commands are refused; the main frame passes with lavfi.psnr.* metadata. */
-export const psnrOperator=defineVideoOperator<PsnrStep>({name:'psnr',role:'join',paths:['graph','stream','actor','timed'],refusesCommands:true,
+export const psnrOperator=defineVideoOperator<PsnrStep>({name:'psnr',role:'join',paths:['graph','stream','actor','timed'],readsColorProperties:['range'],refusesCommands:true,
  examples:['split,psnr','split[a][b];[a][b]psnr=eof_action=endall','split[a][b];[b]hflip[c];[a][c]psnr=shortest=1'],
  parse:pads,formats:()=>psnrPixelFormats,geometry:(_step,inputs)=>psnrGeometry(inputs),
  frameSyncLayout:step=>frameSyncLayout(step.frameSync),outputFiles:step=>step.statsFile===null?[]:[step.statsFile],syncInstance:(step,context)=>createPsnrInstance(step,context),stateful:()=>true});

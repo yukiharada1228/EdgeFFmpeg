@@ -90,7 +90,7 @@ export {paddingDurationSamples} from './pad-checkpoint.js';
 export {videoOperators,videoOperator,supportsVideoPath,requireVideoPath,chainOnlyVideoOperator} from './video-ops/registry.js';
 export type {StaticVideoStep,TimedVideoStep,VideoOperatorName} from './video-ops/registry.js';
 export {videoExecutionPaths,VideoFilterParseError,VideoFilterInitError,rateOutputEvent,filterInstanceName} from './video-ops/descriptor.js';
-export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext,VideoFilterReport,VideoSyncInstance,VideoJoinContext} from './video-ops/descriptor.js';
+export type {VideoOperatorDescriptor,VideoExecutionPath,VideoOperatorRole,VideoStep,VideoJoinStep,VideoRetimeStep,VideoFrameSelector,VideoFrameInstance,VideoRateClock,VideoRateConverter,VideoRateConverterOptions,VideoRateOutput,VideoShape,VideoFrameOptions,ActorFrameContext,TimedGeometryContext,VideoFilterReport,VideoSyncInstance,VideoJoinContext,VideoColorProperty} from './video-ops/descriptor.js';
 export {configureVideoTrim,createVideoTrimSelector,rescaleMicroseconds,VideoTrimError} from './frame-trim.js';
 export type {VideoTrimOptions,VideoTrimConfiguration,VideoTrimDecision} from './frame-trim.js';
 export {parseVideoTrimOptions} from './video-ops/trim.js';

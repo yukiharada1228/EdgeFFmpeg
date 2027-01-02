@@ -146,8 +146,8 @@ describe('yadif options and configuration',()=>{
   expect(failure(()=>op.validate!('yuv410p',{name:'yadif',settings:defaults} as never))).toEqual({message:'yadif in pixel format yuv410p is not implemented',exitCode:1,diagnostic:'unsupported-filter'});
  });
 });
-type Frame={readonly id:number;readonly video:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean};
-const converterOptions=(released:number[]=[],interlaced=false)=>({video:(f:Frame)=>f.video,duration:(f:Frame)=>f.duration,bytes:(f:Frame)=>f.video.planes[0]!.length,release:(f:Frame)=>{released.push(f.id);},interlaced:(f:Frame)=>interlaced||f.interlaced===true,maxFrameBytes:1<<20});
+type Frame={readonly id:number;readonly video:VideoFrameData;readonly duration:bigint;readonly interlaced?:boolean;readonly tff?:boolean};
+const converterOptions=(released:number[]=[],interlaced=false)=>({video:(f:Frame)=>f.video,duration:(f:Frame)=>f.duration,bytes:(f:Frame)=>f.video.planes[0]!.length,release:(f:Frame)=>{released.push(f.id);},interlaced:(f:Frame)=>interlaced||f.interlaced===true,topFieldFirst:(f:Frame)=>f.tff===true,maxFrameBytes:1<<20});
 /** Independent restatement of yadif_common.c over a finite progressive input: frame i is deinterlaced with prev = frame i-1
  * (frame 0 for the first) and next = frame i+1 (the last frame again at EOF, stamped 2*p[n-1] - p[n-2], or p[0] alone); the
  * first field has pts 2p and duration 2d (d in send_field), the second field pts p + next pts and duration d; deint=interlaced
@@ -200,14 +200,22 @@ describe('yadif converter',()=>{
   expect(actual.out.map(({pts,duration})=>[pts,duration])).toEqual([[0n,2n],[5n,2n],[10n,2n],[15n,2n],[21n,2n],[26n,2n]]);
   expect(actual.status).toBe(30n);
  });
- it('refuses frames flagged interlaced only where parity=auto or deint=interlaced reads the flag',()=>{
-  const frames=[0,1,2].map(k=>({id:k,video:gray(5,5,k),duration:1n,interlaced:true}));
-  for(const settings of [{mode:0,parity:-1,deint:0},{mode:1,parity:0,deint:1}] as YadifSettings[]){
-   const converter=createYadifConverter<Frame>(settings,input,converterOptions());
-   expect(failure(()=>drive(converter,frames,[0n,1n,2n],3n)),JSON.stringify(settings)).toEqual({message:'yadif of frames flagged interlaced is not implemented (their field order is not carried)',exitCode:1,diagnostic:'unsupported-filter'});
+ it('reads the interlaced and top-field flags where parity=auto or deint=interlaced reads them',()=>{
+  // parity=auto: an interlaced frame's AV_FRAME_FLAG_TOP_FIELD_FIRST picks tff (parity 0) or bff (parity 1); deint=interlaced
+  // deinterlaces flagged frames as deint=all does. Every output clears AV_FRAME_FLAG_INTERLACED and keeps cur's top-field flag.
+  for(const tff of [true,false])for(const mode of [0,1,2,3] as const){
+   const frames=[0,1,2,3].map(k=>({id:k,video:gray(7,6,k*5+mode),duration:1n,interlaced:true,tff})),pts=[0n,2n,3n,5n];
+   const parity=tff?0:1,naive=naiveYadif({mode,parity,deint:0},frames,pts,6n);
+   for(const settings of [{mode,parity:-1,deint:0},{mode,parity:-1,deint:1},{mode,parity,deint:1}] as YadifSettings[]){
+    const converter=createYadifConverter<Frame>(settings,input,converterOptions());
+    expect(drive(converter,frames,pts,6n),`${tff} ${JSON.stringify(settings)}`).toEqual(naive);
+    const flags=createYadifConverter<Frame>(settings,input,converterOptions()),outputs=[...flags.push(frames[0]!,0n),...flags.push(frames[1]!,2n)];
+    expect(outputs.map(output=>[output.interlaced,output.topFieldFirst])).toEqual(outputs.map(()=>[false,tff]));flags.dispose();
+   }
   }
-  const explicit=createYadifConverter<Frame>({mode:1,parity:1,deint:0},input,converterOptions());
-  expect(drive(explicit,frames,[0n,1n,2n],3n).out.length).toBe(6);
+  // deint=interlaced passes a progressive cur as a clone with its own flags.
+  const progressive=[0,1,2].map(k=>({id:k,video:gray(5,5,k),duration:1n,tff:true})),clone=createYadifConverter<Frame>({mode:0,parity:-1,deint:1},input,converterOptions());
+  expect([...clone.push(progressive[0]!,0n),...clone.push(progressive[1]!,1n)].map(output=>[output.pts,output.interlaced,output.topFieldFirst])).toEqual([[0n,false,true]]);clone.dispose();
  });
  it('emits the pending second field on an output request and waits while the output wants nothing',()=>{
   const converter=createYadifConverter<Frame>({mode:1,parity:0,deint:0},input,converterOptions());

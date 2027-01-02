@@ -261,10 +261,17 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * first, and the negotiated input shape (frame flags and buffer writability that depend on the upstream filters, as
   * fieldorder reads them). Refusals throw VideoFilterParseError. */
  upstreamStep?(step:T,upstream:readonly VideoUpstreamNode[],input:VideoShape):T;
- /** The operator sets frame colour properties (setparams range, colorspace, ...) that frames here do not carry: the timed
-  * planner refuses any pixel format or size conversion downstream, where Native's converter would read them. */
- colorProperties?(step:T):boolean;
+ /** The frame colour properties the operator sets (setparams range, colorspace, ...), which frames here do not carry: the
+  * timed planner refuses any pixel format or size conversion downstream, where Native's converter would read them, and any
+  * downstream operator whose readsColorProperties names one of them. Empty sets none. */
+ colorProperties?(step:T):readonly VideoColorProperty[];
+ /** Frame colour properties the operator reads (vf_blackdetect.c color_range, vf_palettegen.c color_trc, the range
+  * warnings of vf_psnr.c, vf_ssim.c and vf_alphamerge.c, vf_overlay.c alpha_mode): the timed planner refuses it downstream
+  * of an operator that sets one of them. */
+ readonly readsColorProperties?:readonly VideoColorProperty[];
 }
+/** AVFrame colour properties set by setparams (color_range, color_primaries, color_trc, colorspace, chroma_location, alpha_mode). */
+export type VideoColorProperty='range'|'colorPrimaries'|'colorTrc'|'colorspace'|'chromaLocation'|'alphaMode';
 /** One node of the chain feeding a timed node: its name and negotiated configuration, whether the planner inserted it
  * (an automatic converter) and whether its output differs in format or size from its input. */
 export interface VideoUpstreamNode {readonly name:string;readonly step:VideoStep;readonly automatic:boolean;readonly converts:boolean}

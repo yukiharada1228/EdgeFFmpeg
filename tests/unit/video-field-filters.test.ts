@@ -112,6 +112,36 @@ it('applies rate output field flags to events and checks frame flag provenance u
  expect(()=>requireFieldFlags('separatefields',[node('tmix'),node('telecine'),node('source')])).toThrow(/separatefields after tmix/);
  expect(()=>requireFieldFlags('separatefields',[node('tmix'),node('source')])).not.toThrow();
  for(const name of ['separatefields','weave','doubleweave','telecine','fieldorder','setfield','setparams'])expect(videoOperator(name)).toMatchObject({name,role:'rate',paths:['actor','timed'],chainOnly:true,refusesCommands:true});
- expect(videoOperator('setparams')!.colorProperties!({name:'setparams',mode:1,range:-1,colorPrimaries:-1,colorTrc:-1,colorspace:-1,chromaLocation:-1,alphaMode:-1} as never)).toBe(false);
- expect(videoOperator('setparams')!.colorProperties!({name:'setparams',mode:-1,range:-1,colorPrimaries:-1,colorTrc:-1,colorspace:-1,chromaLocation:0,alphaMode:-1} as never)).toBe(true);
+ expect(videoOperator('setparams')!.colorProperties!({name:'setparams',mode:1,range:-1,colorPrimaries:-1,colorTrc:-1,colorspace:-1,chromaLocation:-1,alphaMode:-1} as never)).toEqual([]);
+ expect(videoOperator('setparams')!.colorProperties!({name:'setparams',mode:-1,range:-1,colorPrimaries:-1,colorTrc:-1,colorspace:-1,chromaLocation:0,alphaMode:-1} as never)).toEqual(['chromaLocation']);
+ expect(videoOperator('setparams')!.colorProperties!({name:'setparams',mode:-1,range:2,colorPrimaries:-1,colorTrc:1,colorspace:-1,chromaLocation:-1,alphaMode:-1} as never)).toEqual(['range','colorTrc']);
+ // Frame colour property readers: vf_blackdetect.c color_range, vf_palettegen.c color_trc, the psnr/ssim/alphamerge range
+ // warnings and vf_overlay.c alpha_mode.
+ expect(Object.fromEntries(['blackdetect','palettegen','psnr','ssim','alphamerge','overlay','hflip','scale'].map(name=>[name,videoOperator(name)!.readsColorProperties]))).toEqual({blackdetect:['range'],palettegen:['colorTrc'],psnr:['range'],ssim:['range'],alphamerge:['range'],overlay:['alphaMode'],hflip:undefined,scale:undefined});
+ // The readers of AV_FRAME_FLAG_INTERLACED and AV_FRAME_FLAG_TOP_FIELD_FIRST downstream of the field filters check provenance.
+ const setfield=node('setfield',{name:'setfield',mode:1});
+ expect(()=>videoOperator('select')!.upstreamStep!({name:'select',expression:'1'} as never,[node('tmix'),setfield,node('source')],{format:'gray',width:4,height:4})).toThrow('select after tmix on frames with field flags set upstream is not implemented');
+ expect(videoOperator('select')!.upstreamStep!({name:'select',expression:'1'} as never,[node('trim'),setfield,node('source')],{format:'gray',width:4,height:4})).toEqual({name:'select',expression:'1'});
+ const yadif=(parity:number,deint:number)=>({name:'yadif',settings:{mode:0,parity,deint}}) as never;
+ expect(()=>videoOperator('yadif')!.upstreamStep!(yadif(-1,0),[node('tmix'),setfield,node('source')],{format:'gray',width:4,height:4})).toThrow('yadif after tmix on frames with field flags set upstream is not implemented');
+ expect(()=>videoOperator('yadif')!.upstreamStep!(yadif(0,1),[node('tmix'),setfield,node('source')],{format:'gray',width:4,height:4})).toThrow('yadif after tmix');
+ expect(()=>videoOperator('yadif')!.upstreamStep!(yadif(1,0),[node('tmix'),setfield,node('source')],{format:'gray',width:4,height:4})).not.toThrow();
+ expect(()=>videoOperator('bwdif')!.upstreamStep!({name:'bwdif',settings:{mode:1,parity:-1,deint:0}} as never,[node('tmix'),setfield,node('source')],{format:'gray',width:4,height:4})).toThrow('bwdif after tmix');
+});
+it('acts only on an EOF input status in separatefields, as vf_separatefields.c activate does',()=>{
+ // Any other acknowledged status falls through to FF_FILTER_FORWARD_WANTED and FFERROR_NOT_READY: no output status.
+ const EIO=-5;
+ for(const wanted of [true,false]){
+  const converter=createSeparatefieldsConverter<Held>(options({format:'gray',width:4,height:2})),queue=[{frame:{frame:frame('gray',4,4,1)},pts:0n}];
+  let status:{status:number;pts:bigint|null}|null={status:EIO,pts:3n};
+  const port={consume:()=>queue.shift()??null,acknowledge:()=>{if(queue.length)return null;const value=status;status=null;return value;}};
+  expect(converter.activate(port,true).kind).toBe('frame');
+  expect(converter.activate(port,wanted)).toEqual(wanted?{kind:'request'}:{kind:'not-ready'});
+  expect(converter.activate(port,wanted)).toEqual(wanted?{kind:'request'}:{kind:'not-ready'});
+  // A later EOF flushes the pending second field with prev + the EOF pts and ends with it.
+  status={status:-541478725,pts:2n};
+  const flushed=converter.activate(port,true);expect(flushed.kind==='frame'&&flushed.output.pts).toBe(2n);
+  expect(converter.activate(port,true)).toEqual({kind:'status',status:-541478725,pts:2n});
+  converter.dispose();
+ }
 });

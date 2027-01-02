@@ -6,7 +6,7 @@
 
 Timed frame events carry `interlaced` (`AV_FRAME_FLAG_INTERLACED`) and `topFieldFirst` (`AV_FRAME_FLAG_TOP_FIELD_FIRST`). Both are absent (unset) on decoded rawvideo frames. Rate converter outputs may set them (`VideoRateOutput.interlaced`/`topFieldFirst`). Pushed frames keep their own flags unless the output sets them, and generated frames have none unless set. Frame, resize, identity, retime and select nodes keep the event flags. This matches Native: `av_frame_copy_props` copies them, and `vf_scale.c` restores the input flags after converting. setpts reads `INTERLACED` from the event.
 
-Flags are exact only when they travel as Native sets them. separatefields and fieldorder therefore refuse, at plan time, any rate operator outside this family (and outside `fps`) that sits between them and an upstream flag setter. Those operators rebuild frames without the flags. yadif, bwdif and select keep their runtime refusal of frames flagged interlaced.
+Flags are exact only when they travel as Native sets them. The readers of the flags (separatefields, fieldorder, select, and yadif and bwdif with `parity=auto` or `deint=interlaced`) therefore refuse, at plan time, any rate operator outside this family (and outside `fps`, `yadif` and `bwdif`) that sits between them and an upstream flag setter. Those operators rebuild frames without the flags. yadif and bwdif clear the interlaced flag and keep `cur`'s top-field flag, as `yadif_common.c` does. trim and select pass flagged frames unchanged, and select's `interlace_type` reads both flags.
 
 ## Options
 
@@ -23,7 +23,7 @@ All integer options follow `set_string_number`: unit constants, `default`/`min`/
 
 ## Behaviour
 
-- **separatefields** runs under its own `activate`. A frame first yields the pending second field of the previous frame, with pts `prev + cur` (or NOPTS) and that frame's duration. It then yields its own first field, with pts `pts * 2`. The first field is the bottom one unless the frame is top field first. Both fields clear the interlaced flag and keep the top-field flag. EOF flushes the pending field with pts `prev + EOF pts`, and that pts becomes the output EOF pts (without a pending field, the EOF pts is passed on unscaled, as in Native). The output time base is `num/(den*2)` and the frame rate `(num*2)/den`, neither reduced. Odd heights fail with `height must be even` (AVERROR_INVALIDDATA, 183) before output. Heights of the form 4n+2 on 4:2:0 layouts are refused, because Native's bottom field reads past the chroma plane there. Fields are copied line by line.
+- **separatefields** runs under its own `activate`. A frame first yields the pending second field of the previous frame, with pts `prev + cur` (or NOPTS) and that frame's duration. It then yields its own first field, with pts `pts * 2`. The first field is the bottom one unless the frame is top field first. Both fields clear the interlaced flag and keep the top-field flag. EOF flushes the pending field with pts `prev + EOF pts`, and that pts becomes the output EOF pts (without a pending field, the EOF pts is passed on unscaled, as in Native). Any other acknowledged input status sets no output status: `activate` falls through to `FF_FILTER_FORWARD_WANTED` and `FFERROR_NOT_READY`. The output time base is `num/(den*2)` and the frame rate `(num*2)/den`, neither reduced. Odd heights fail with `height must be even` (AVERROR_INVALIDDATA, 183) before output. Heights of the form 4n+2 on 4:2:0 layouts are refused, because Native's bottom field reads past the chroma plane there. Fields are copied line by line.
 - **weave** pairs frames under the default `activate`. Each pair makes a fresh frame twice the height, built by `weave_slice`: at the last slice the compensation drops one line for odd subsampled chroma heights, so the thread count changes no byte. The frame takes the later frame's properties and duration and pts `cur / 2` (truncated). The output time base is `(num*2)/den` and the frame rate `num/(den*2)`, neither reduced. A held odd frame is dropped at EOF. The output EOF pts is `guess_status_pts`, the current input pts rescaled to the output time base.
 - **doubleweave** keeps the clock. Each frame after the first is woven with the previous one, using the previous frame's pts and the current frame's duration and properties. The field order swaps with the parity of the input `frame_count_out`.
 - Both weave variants set the interlaced flag. The top-field flag is set for `first_field=top` and cleared for `bottom`.
@@ -42,7 +42,7 @@ All integer options follow `set_string_number`: unit constants, `default`/`min`/
 
 ## Colour properties
 
-setparams parses `range`, `color_primaries`, `color_trc`, `colorspace`, `chroma_location` and `alpha_mode` with Native's constants, bounds and statuses. Frames here carry no colour properties, and the timed backend's outputs (rawvideo, framecrc) record none. So these options are accepted only where they change no byte. Any converting `scale` downstream of a non-auto colour property is refused at plan time: explicit, inserted by negotiation, or from `-pix_fmt`. Native's converter reads these properties there; for example, `range=pc` before a conversion gives full-range output.
+setparams parses `range`, `color_primaries`, `color_trc`, `colorspace`, `chroma_location` and `alpha_mode` with Native's constants, bounds and statuses. Frames here carry no colour properties, and the timed backend's outputs (rawvideo, framecrc) record none. So these options are accepted only where they change no byte. Any converting `scale` downstream of a non-auto colour property is refused at plan time: explicit, inserted by negotiation, or from `-pix_fmt`. Native's converter reads these properties there; for example, `range=pc` before a conversion gives full-range output. Filters that read a property downstream are refused the same way (`readsColorProperties`): blackdetect reads `color_range` for its full-range thresholds, so `setparams=range=pc,blackdetect` would otherwise report black frames that Native does not; palettegen reads `color_trc` (its non-sRGB warning), psnr, ssim and alphamerge `color_range` (warnings) and overlay `alpha_mode`.
 
 ## Formats
 
@@ -82,6 +82,7 @@ The framecrc muxers of the timed backend print the stream time base reduced, as 
   - The scoped spellings on every fitting source, in ten layouts, four sizes (odd widths, odd heights for the weave and telecine chains), three rates and 0-9 frames.
   - 20 option spellings.
   - 25 errors with Native's status and message.
-  - Refusals before any output.
+  - trim, select, yadif and bwdif on flagged frames: 27 chains × 3 time profiles on every scheduler.
+  - Refusals before any output, including colour property readers and flag readers behind foreign rate operators.
   - Negotiation from 26 rawvideo formats.
   - Per-frame MD5 against Native framemd5.
