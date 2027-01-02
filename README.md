@@ -219,6 +219,10 @@ The [mpeg1video and mpeg2video decoders](docs/contributing/mpeg12-video-decoder.
 mpeg12dec.c and the mpegvideo decoding core for 4:2:0 frame pictures, and decode raw
 `.m1v`/`.m2v` (the mpegvideo demuxer), MPEG-TS and Matroska input to rawvideo, framecrc and
 framemd5 byte-exact with native.
+The [mpeg4 (MPEG-4 Part 2) decoder and the m4v demuxer](docs/contributing/mpeg4-video-decoder.md)
+port mpeg4videodec.c with the H.263/mpegvideo decoding core (I/P/B-VOPs, 4MV, MPEG
+quantisation, packed B-frames, the Xvid IDCT) and decode raw m4v and MPEG-4 in AVI, MOV/MP4
+and Matroska to rawvideo, framecrc and framemd5 byte-exact with native.
 The [VP8 decoder and the IVF demuxer/muxer](docs/contributing/vp8-decoder-ivf.md) port vp8.c,
 vp8dsp.c (with the arm64 NEON IDCT lane arithmetic) and ivfdec.c/ivfenc.c, decode IVF and
 WebM/Matroska VP8 to rawvideo, framecrc and framemd5, and stream-copy VP8/VP9 into `.ivf`

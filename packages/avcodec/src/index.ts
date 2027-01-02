@@ -160,6 +160,8 @@ export {decodeWebp,webpProbeScore,webpAnimProbeScore,alphaInversePrediction,Webp
 export type {WebpCodecContext,WebpDecodeOptions,WebpPicture,WebpPixelFormat} from './webp/decoder.js';
 export {WebpBitReader,buildWebpVlc,readWebpVlc,decodeWebpLossless,inversePredict,imageSizeValid} from './webp/lossless.js';
 export type {WebpVlc,WebpLosslessImage,WebpLosslessOptions} from './webp/lossless.js';
+export {Mpeg4VideoDecoder,Mpeg4DecodeError,Mpeg4UnsupportedError,splitMpeg4Frames} from './mpeg4/decoder.js';
+export type {Mpeg4DecoderOptions,Mpeg4DecodedFrame,Mpeg4StreamInfo,Mpeg4Idct,Mpeg4Rational} from './mpeg4/decoder.js';
 export {Mpeg12VideoDecoder,Mpeg12DecodeError,Mpeg12UnsupportedError,splitMpeg12Frames,findStartCode as findMpeg12StartCode} from './mpeg12/decoder.js';
 export type {Mpeg12DecoderOptions,Mpeg12DecodedFrame,Mpeg12StreamInfo,Mpeg12Idct,Mpeg12DecoderCodec,Mpeg12Rational} from './mpeg12/decoder.js';
 export {simpleIdctAddC,simpleIdctAddNeon} from './mjpeg-idct.js';

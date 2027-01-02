@@ -39,6 +39,7 @@ import {executeH264RawInput,h264RawInputDeclared,h264RawInputNamed,probeH264RawI
 import {executeHevcRawInput,hevcRawInputDeclared,hevcRawInputNamed,probeHevcRawInput} from './hevc-raw-input-cli.js';
 import {routeVp8Ivf} from './vp8-ivf.js';
 import {routeProresMov} from './prores-mov.js';
+import {routeMpeg4Video} from './mpeg4-video-input.js';
 import {routeWebpInput} from './webp-input.js';
 import {webpAnimProbeScore,webpProbeScore} from '@edge-ffmpeg/avcodec';
 import {executeYuv4mpegInput,probeYuv4mpegInput,yuv4mpegInputDeclared,yuv4mpegInputNamed} from './yuv4mpeg-input.js';
@@ -242,6 +243,10 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // video track carries an apch/apcn/apcs/apco/ap4h/ap4x sample entry, decoded to rawvideo/framecrc/framemd5. Other
       // files and commands fall through.
       {const routed=await routeProresMov(command,context);if(routed)return routed;}
+      // MPEG-4 Part 2 (mpeg4videodec.c): -f m4v, or one undeclared input whose head mpeg4video_probe claims, and AVI,
+      // MOV/MP4 and Matroska inputs whose video track is MPEG-4 Part 2, decoded to rawvideo/framecrc/framemd5. Other files
+      // and commands fall through.
+      {const routed=await routeMpeg4Video(command,context,{pixelArithmetic});if(routed)return routed;}
       // WebP (webp.c and img2dec.c webp_pipe): -f webp_pipe, or one undeclared input whose head webp_probe claims (RIFF/WEBP,
       // score 99), decoded to rawvideo/framecrc/framemd5 or stream-copied; animated files (webp_anim, score 100) are refused.
       {const routed=await routeWebpInput(command,context,{arithmetic:pixelArithmetic,numericProfile,bmpRleLineAlignment});if(routed)return routed;}
