@@ -34,7 +34,7 @@ the full notices in the pinned upstream submodule.
 
 Only baseline H.263 (H.263-1996 without annexes) at the five standard picture sizes
 is ported: the h263p encoder (UMV, AIC, deblocking, slice structure, alternative
-inter VLC, modified quantization, custom picture formats), the flv (Sorenson H.263)
-encoder, OBMC/advanced prediction, four-vector macroblocks, the RFC 2190 mb_info
+inter VLC, modified quantization, custom picture formats), OBMC/advanced prediction, four-vector macroblocks, the RFC 2190 mb_info
 side data, GOB headers for -ps, adaptive quantization and the other non-default
 mpegvideo options are not.
+The flv (Sorenson H.263) encoder built on this one is described in NOTICE-FLV-ENCODER.

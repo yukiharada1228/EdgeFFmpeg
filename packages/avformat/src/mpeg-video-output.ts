@@ -37,7 +37,7 @@ import type {MpegPsOrderedPacket} from './mpegps-output.js';
 import type {MpegPsAudioSource} from './mpegps-audio.js';
 import {mpeg4OutputMuxer,prepareMpeg4VideoOutput,wantsMpeg4Video,writeMpeg4Video} from './mpeg4-video-output.js';
 import type {Mpeg4Muxer,Mpeg4VideoRequest} from './mpeg4-video-output.js';
-import {outputVideoCodec,prepareH263VideoOutput,wantsH263Video,writeH263Video} from './h263-video-output.js';
+import {outputVideoCodec,prepareH263VideoOutput,wantsFlvVideo,wantsH263Video,writeH263Video} from './h263-video-output.js';
 import type {H263VideoRequest} from './h263-video-output.js';
 
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
@@ -46,6 +46,8 @@ const formatOf=(file:{readonly options:readonly Option[]})=>file.options.filter(
 export type MpegVideoMuxer='mpeg1video'|'mpeg2video'|'mpegts'|'matroska'|MpegPsFormat|Mpeg4Muxer;
 /** What an MPEG-1/2, MPEG-4 or H.263 video output carries past the rawvideo rewrite. */
 export type MpegVideoRequest=Mpeg12VideoRequest|Mpeg4VideoRequest|H263VideoRequest;
+/** The h263 and flv encoder requests (./h263-video-output.ts). */
+const isH263Request=(request:MpegVideoRequest):request is H263VideoRequest=>request.codec==='h263'||request.codec==='flv';
 /** What an MPEG-1/2 video output carries past the rawvideo rewrite. */
 export interface Mpeg12VideoRequest {
  readonly url:string;readonly codec:Mpeg12Codec;readonly muxer:Exclude<MpegVideoMuxer,Mpeg4Muxer>|'matroska';
@@ -112,8 +114,9 @@ export function prepareMpegVideoOutput(command:ParsedCommand,profile:ExpressionN
  const codecOption=output.options.filter(option=>codecOptionNames.has(option.name)).at(-1)?.value??null;
  // H.263: -c:v h263, or the h263 default video codec of the h263, 3gp and 3g2 muxers.
  if(wantsH263Video(command))return videoInput(command)?prepareH263VideoOutput(command,profile):null;
- const otherH263=outputVideoCodec(command);
- if((otherH263==='h263p'||otherH263==='flv')&&videoInput(command))unsupported(`The ${otherH263} encoder (${otherH263==='flv'?'Sorenson H.263':'H.263+'}) is not implemented; only the baseline h263 encoder is`);
+ // FLV1 (Sorenson Spark): -c:v flv, or the flv default video codec of the flv muxer.
+ if(wantsFlvVideo(command)&&videoInput(command))return prepareH263VideoOutput(command,profile,'flv');
+ if(outputVideoCodec(command)==='h263p'&&videoInput(command))unsupported('The h263p encoder (H.263+) is not implemented; only the baseline h263 and flv encoders are');
  // MPEG-4 Part 2: -c:v mpeg4, or the mpeg4 default video codec of the m4v, avi, mp4, mov and matroska muxers.
  if(wantsMpeg4Video(command))return videoInput(command)?prepareMpeg4VideoOutput(command,profile):null;
  // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS of the raw m4v muxer.
@@ -273,7 +276,7 @@ export function claimMpegVideoOutput(context:BackendContext,url:string):MpegVide
  * format would need the limited-range conversion the encoder's color_ranges force, which is not ported.
  */
 export function mpegVideoPixelFormat(request:MpegVideoRequest,natural:string):string{
- if(request.codec==='mpeg4'||request.codec==='h263'){
+ if(request.codec==='mpeg4'||request.codec==='h263'||request.codec==='flv'){
   // CODEC_PIXFMTS(yuv420p) with color_ranges MPEG: a yuvj natural format would need the forced limited-range conversion.
   if(/^yuvj/.test(natural))unsupported(`The ${request.codec} encoder with full-range ${natural} input is not implemented (the forced limited-range conversion is not ported)`);
   const format=natural==='yuv420p'?natural:chooseVideoPixelFormat(natural,['yuv420p']);
@@ -288,8 +291,8 @@ export function mpegVideoPixelFormat(request:MpegVideoRequest,natural:string):st
 }
 /** avcodec thread_count for the slice-threaded encoder: explicit counts, or auto on the reviewed 16-CPU profile. */
 export function mpegVideoSliceThreads(request:MpegVideoRequest,height:number):number{
- // The h263 encoder has no AV_CODEC_CAP_SLICE_THREADS.
- if(request.codec==='h263')return 1;
+ // The h263 and flv encoders have no AV_CODEC_CAP_SLICE_THREADS.
+ if(isH263Request(request))return 1;
  let count=request.threads;
  if(count===1||(request.threadType&2)===0)return 1;
  if(count===0){const cpus=Math.min(16,Math.floor((height+15)/16));count=cpus>1?Math.min(cpus+1,16):1;}
@@ -318,7 +321,7 @@ function listedRate(codec:Mpeg12Codec,rate:Rational):boolean{
  */
 export async function writeMpegVideo(context:BackendContext,request:MpegVideoRequest,stream:MpegVideoStream,frames:AsyncIterable<MediaPacket>):Promise<readonly string[]>{
  if(request.codec==='mpeg4')return writeMpeg4Video(context,request,stream,frames);
- if(request.codec==='h263')return writeH263Video(context,request,stream,frames);
+ if(isH263Request(request))return writeH263Video(context,request,stream,frames);
  const {signal,budget}=context;
  if(stream.pixelFormat!=='yuv420p')unsupported(`The ${request.codec} encoder received ${stream.pixelFormat} frames; only yuv420p is implemented`);
  if(stream.arithmetic==='x86_64')unsupported(`The ${request.codec} encoder on the linux-x64 profile is not implemented: its SSE2 forward DCT, quantizer and IDCT are not ported (use -cpuflags 0 for the C path)`);

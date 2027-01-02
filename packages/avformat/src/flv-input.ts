@@ -257,6 +257,9 @@ function streamHandler(stream:FlvDemuxStream,file:FlvFile,short:boolean):StreamH
    return out;
   }};
  }
+ // flv1: only the decode route (./h263-video-input.ts) reads these packets: no parser, and packet durations from
+ // compute_frame_duration's r_frame_rate once find_stream_info knows it, which the copy routes would need.
+ if(stream.codec==='flv1')return {info:base,packet(raw){return [{streamIndex:stream.index,data:raw.data,pts:raw.pts,dts:raw.dts,duration:0n,key:raw.key}];},flush:()=>[]};
  // adpcm_swf: only the decode route reads these packets; their copy durations (av_get_audio_frame_duration2 without a
  // frame size) are not modeled, so the copy routes refuse the codec.
  if(stream.codec==='adpcm_swf')return {info:base,packet(raw){return [{streamIndex:stream.index,data:raw.data,pts:raw.pts,dts:raw.dts,duration:0n,key:true}];},flush:()=>[]};
@@ -303,6 +306,11 @@ export async function wantsFlvInput(command:ParsedCommand,accepted:ReadHandle|un
 
 /** map_auto_video then map_auto_audio (one stream of each kind at most), or the explicit maps in command order. */
 function selectFlvStreams(input:FlvInput,maps:readonly string[],flags:{video:boolean;audio:boolean}):FlvInputStream[]{
+ const selected=selectFlvStreamList(input,maps,flags);
+ if(selected.some(stream=>stream.codec==='flv1'))unsupported('Stream copy and remuxing of FLV1 (Sorenson H.263) video is not implemented; it is decoded to rawvideo, framecrc and framemd5 outputs');
+ return selected;
+}
+function selectFlvStreamList(input:FlvInput,maps:readonly string[],flags:{video:boolean;audio:boolean}):FlvInputStream[]{
  if(!maps.length){
   const out:FlvInputStream[]=[];
   const video=input.streams.find(stream=>stream.kind==='video'),audio=input.streams.find(stream=>stream.kind==='audio');

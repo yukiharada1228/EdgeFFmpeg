@@ -338,8 +338,20 @@ encode to raw h263 (`.h263`, the default codec also of `.3gp`/`.3g2`), 3GP/3G2 (
 and MOV (`h263`) with `d263`, byte-exact with the reference; Native's open-check failures
 (picture size, multiple of 4, 2048x1152, B-frames, qpel, interlacing) and the mp4/ipod/psp
 tag failure are reproduced with message and status. OBMC, 4MV, mb_info, trellis, RD
-macroblock decisions, `-ps`, two-pass and VBV, h263p and flv are refused. See
+macroblock decisions, `-ps`, two-pass and VBV and h263p are refused. See
 [H.263 video encoder](h263-video-encoder.md).
+The flv (Sorenson Spark) encoder is that encoder with the FLV1 switches of
+ff_mpv_encode_init and ff_h263_encode_init (unrestricted vectors with padded references, the
+-1023..1023 range, the 16-bit size limit) and flvenc.c's picture header and 7/11-bit
+escapes; lavfi and rawvideo input encode to `.flv`/`-f flv` (the flv muxer's default video
+codec, FLV_CODECID_H263 tags, onMetaData with videocodecid 2) byte-exact with the reference,
+with the open-check failures reproduced. The h263 and flv decoders extend the mpeg4 decoder
+with ff_h263_decode_picture_header (H.263v1), ff_flv_decode_picture_header, GOB resync,
+ff_h263_decode_mb/h263_decode_block (both escape families) and the droppable and dummy
+reference rules; raw H.263 (`h263_probe`, the h263 parser, the decoder's 30000/1001 clock)
+and constant-rate FLV1 in FLV decode to rawvideo, framecrc and framemd5 byte-exact with the
+reference. H.263+ pictures, Annex D/F/G, size changes, concealment, FLV1 stream copy and
+4MV encoding are refused. See [H.263 and FLV1 video](h263-flv-video.md).
 The MPEG program stream muxers (mpeg, vob, dvd, svcd, vcd) port mpegenc.c: pack and
 system headers (the DVD-Video bounds and the VCD per-stream headers), MPEG-1/MPEG-2 PES
 headers with P-STD fields, stuffing and padding, the AC-3 private_stream_1 sub-header, DVD

@@ -1,0 +1,46 @@
+The baseline H.263 and Sorenson Spark (FLV1) video decoders in src/h263/decoder.ts adapt
+the pinned FFmpeg 9.0.2 sources at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/ituh263dec.c: ff_h263_decode_picture_header (the H.263v1 branch: the
+  byte-aligned picture start code search, the temporal reference, PTYPE, PQUANT, CPM
+  and PEI; the 12:11 sample aspect ratio and the 30000/1001 frame rate),
+  h263_decode_gob_header (GBSC with GSTUFF, GN, GFID, GQUANT), ff_h263_resync,
+  h263_decode_dquant, h263_decode_block (the 8-bit intra DC with 255 read as 128,
+  ff_h263_rl_inter, the 7 + 1 + 6 + 8 escape with the 8 + 5 + 6 level extension and
+  the FLV 7-bit / 11-bit escapes) and ff_h263_decode_mb for I and P pictures (COD,
+  MCBPC with the stuffing codes, CBPY, DQUANT, 16x16 and 8x8 vectors, the per-MB end
+  of slice check). Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2001 Juan J.
+  Sierralta P; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/flvdec.c: ff_flv_decode_picture_header (the 17-bit start code, the escape
+  format, the temporal reference, the picture size codes, the disposable inter
+  pictures, the deblocking flag and the PEI bits). Copyright (c) 2003 The FFmpeg
+  Project.
+- libavcodec/h263dec.c: ff_h263_decode_init for AV_CODEC_ID_H263 and
+  AV_CODEC_ID_FLV1 (low delay, the MPEG-1 DC scale, the H.263 dequantizers),
+  decode_slice and ff_h263_decode_frame (the GOB resync loop, droppable pictures
+  skipped before a reference exists, the dimension revert on header failures).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/h263_parser.c: h263_find_frame_end with ff_combine_frame
+  (splitH263Frames). Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael
+  Niedermayer.
+- libavcodec/mpegvideo_dec.c (ff_mpv_frame_start's droppable rule,
+  ff_mpv_alloc_dummy_frames with the luma 16 dummy reference of H.263 and FLV1,
+  add_dequant_dct) and libavcodec/mpegvideo_unquantize.c
+  (dct_unquantize_h263_inter_c). Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2004 Michael Niedermayer.
+- libavutil/imgutils.c (av_image_check_size for the FLV picture sizes). Copyright (c)
+  2008 Stefano Sabatini.
+
+The MPV state, ff_h263_pred_motion, ff_h263_decode_motion, the FMT_H263 motion
+compensation with emulated edges, the H.263 intra dequantizer and the simple IDCTs are
+the ones of src/mpeg4/decoder.ts, which the decoder extends; see NOTICE-MPEG4-DECODER.
+The VLC tables are src/mpeg4/vlc.ts and src/mpeg4/tables.ts (libavcodec/h263data.c).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+Only H.263v1 pictures without the optional modes (and FLV1 pictures) are ported:
+H.263+ (PLUSPTYPE) pictures, Annex D long vectors, Annex F advanced prediction, Annex
+G PB-frames, the h263i and h263p decoders, picture size changes, error concealment
+and the padding-bug workarounds raise errors instead.

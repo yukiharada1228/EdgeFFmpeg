@@ -4,16 +4,21 @@
 // libavcodec/options_table.h and libavcodec/ituh263enc.c (obmc, mb_info), the ff_mpv_encode_init refusals in their order
 // with their messages, and the outputs: the raw h263 muxer of libavformat/rawenc.c (ff_h263_muxer,
 // FF_OFMT_FLAG_ONLY_DEFAULT_CODECS), the MOV, 3GP and 3G2 muxers of libavformat/movenc.c ('h263'/'s263' sample entries
-// with 'd263'), and the codec-tag failure of the mp4, ipod and psp muxers. See ../NOTICE-H263-ENCODER.
+// with 'd263'), and the codec-tag failure of the mp4, ipod and psp muxers. The Sorenson Spark encoder (-c:v flv, or the
+// flv default video codec of the flv muxer) takes the same options (ff_mpv_enc_class, without the h263 obmc/mb_info
+// AVOptions) into the flv muxer of libavformat/flvenc.c (FLV_CODECID_H263 tags through ../containers' FlvMuxer). See
+// ../NOTICE-H263-ENCODER and ../NOTICE-FLV-ENCODER.
 import {ExecutionError} from '@edge-ffmpeg/core';
 import type {BackendContext} from '@edge-ffmpeg/core';
 import type {ExpressionNumericProfile,MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import {rescaleQRounding,AV_ROUND_NEAR_INF,reduceBoundedRational} from '@edge-ffmpeg/avutil';
 import type {Option,ParsedCommand} from '@edge-ffmpeg/cli';
-import {H263EncoderError,H263VideoEncoder,h263SizeError} from '@edge-ffmpeg/avcodec';
+import {FlvVideoEncoder,H263EncoderError,H263VideoEncoder,flvSizeError,h263SizeError} from '@edge-ffmpeg/avcodec';
 import type {H263Packet} from '@edge-ffmpeg/avcodec';
 import {buildMovVariant,muxMovVariant,Mp4Error} from '@edge-ffmpeg/containers';
-import type {MovVariantStream,Mp4MuxSample,Mp4MuxTrack,Mp4TrackInfo} from '@edge-ffmpeg/containers';
+import type {FlvMuxStream,MovVariantStream,Mp4MuxSample,Mp4MuxTrack,Mp4TrackInfo} from '@edge-ffmpeg/containers';
+import {FLV_LAVF_IDENT,writeFlv} from './flv-output.js';
+import type {FlvOrderedPacket} from './flv-output.js';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import {parseAvOptionFlags,parseAvOptionInt,parseVideoThreadCount,parseVideoThreadType} from './video-codec-options.js';
 import {parseVideoDisplayAspect,videoSampleAspect} from './video-output/aspect.js';
@@ -25,13 +30,13 @@ import {openOutputGroup,OutputGroupError} from './output-group.js';
 const unsupported=(message:string):never=>{throw new ExecutionError('unsupported-command',message);};
 const invalid=(message:string,exitCode=234):never=>{throw new ExecutionError('invalid-arguments',message,{exitCode});};
 const formatOf=(file:{readonly options:readonly Option[]})=>file.options.filter(option=>option.name==='-f').at(-1)?.value??null;
-/** The muxers this route writes H.263 video into. */
-export type H263Muxer='h263'|'mov'|'3gp'|'3g2';
+/** The muxers this route writes H.263 video into (and flv, for FLV1 video). */
+export type H263Muxer='h263'|'mov'|'3gp'|'3g2'|'flv';
 /** Muxers that fail in avformat_write_header (after the encoder opened) for an H.263 stream, with their message. */
 type FailingMuxer='mp4'|'ipod'|'psp'|'m4v'|'mpeg1video'|'mpeg2video';
 /** What an H.263 video output carries past the rawvideo rewrite. */
 export interface H263VideoRequest {
- readonly url:string;readonly codec:'h263';readonly muxer:H263Muxer|FailingMuxer;
+ readonly url:string;readonly codec:'h263'|'flv';readonly muxer:H263Muxer|FailingMuxer;
  /** global_quality (FF_QP2LAMBDA * -q:v, truncated), or null for the default rate control. */
  readonly globalQuality:number|null;
  readonly bitRate:number;readonly qmin:number;readonly qmax:number;readonly gopSize:number;
@@ -51,9 +56,9 @@ const videoSpecifiers=['',':v',':v:0',':0'];
 /** The muxer av_guess_format resolves for -f or the file name, for the muxers this route knows. */
 export function h263OutputMuxer(file:ParsedCommand['outputs'][number]):H263Muxer|FailingMuxer|'other'{
  const format=formatOf(file);
- if(format!==null)return (['h263','mov','3gp','3g2','mp4','ipod','psp','m4v','mpeg1video','mpeg2video'] as const).find(name=>name===format)??'other';
+ if(format!==null)return (['h263','mov','3gp','3g2','flv','mp4','ipod','psp','m4v','mpeg1video','mpeg2video'] as const).find(name=>name===format)??'other';
  const extension=/\.([^./]+)$/.exec(file.url)?.[1]?.toLowerCase()??'';
- const byExtension:Record<string,H263Muxer|FailingMuxer>={h263:'h263','3gp':'3gp','3g2':'3g2',mov:'mov',mp4:'mp4',m4v:'ipod',m4a:'ipod',psp:'psp',m1v:'mpeg1video',m2v:'mpeg2video'};
+ const byExtension:Record<string,H263Muxer|FailingMuxer>={h263:'h263','3gp':'3gp','3g2':'3g2',mov:'mov',flv:'flv',mp4:'mp4',m4v:'ipod',m4a:'ipod',psp:'psp',m1v:'mpeg1video',m2v:'mpeg2video'};
  return byExtension[extension]??'other';
 }
 /** The output's explicit video encoder name, if any. */
@@ -65,6 +70,12 @@ export function wantsH263Video(command:ParsedCommand):boolean{
  if(command.outputs.length!==1)return false;
  const codec=outputVideoCodec(command),muxer=h263OutputMuxer(command.outputs[0]!);
  return codec==='h263'||codec===null&&(muxer==='h263'||muxer==='3gp'||muxer==='3g2');
+}
+/** Whether this output is an FLV1 encode: -c:v flv, or no video codec and the flv muxer (whose default video codec is flv). */
+export function wantsFlvVideo(command:ParsedCommand):boolean{
+ if(command.outputs.length!==1)return false;
+ const codec=outputVideoCodec(command),muxer=h263OutputMuxer(command.outputs[0]!);
+ return codec==='flv'||codec===null&&muxer==='flv';
 }
 /** Options that are passed to the rawvideo backends unchanged. */
 const passthrough=/^-(?:t|to|ss|frames|vframes|frames:v|frames:v:0|frames:0|r|fpsmax|fps_mode|vsync|enc_time_base|s|s:v|s:v:0|s:0|vf|filter|filter:v|filter:v:0|filter:0|pix_fmt|pix_fmt:v|pix_fmt:v:0|pix_fmt:0|map|an|sn|dn|vn)$/;
@@ -83,9 +94,10 @@ function parseQscale(name:string,text:string):number{
  * and rewrites the output to the rawvideo muxer the backends understand. The ff_mpv_encode_init checks that precede the
  * picture-size checks fail here; the others wait for the frame size (writeH263Video).
  */
-export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionNumericProfile):{readonly command:ParsedCommand;readonly request:H263VideoRequest}{
- const output=command.outputs[0]!,muxer=h263OutputMuxer(output);
- if(muxer==='other')unsupported('H.263 video output is implemented for the raw h263 muxer (.h263, -f h263), MOV (.mov), 3GP (.3gp) and 3G2 (.3g2)');
+export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionNumericProfile,codec:'h263'|'flv'='h263'):{readonly command:ParsedCommand;readonly request:H263VideoRequest}{
+ const output=command.outputs[0]!,muxer=h263OutputMuxer(output),flv=codec==='flv',label=flv?'FLV1':'H.263';
+ if(flv&&muxer!=='flv')unsupported('FLV1 (Sorenson H.263) video output is implemented for the flv muxer (.flv, -f flv) only');
+ if(!flv&&(muxer==='other'||muxer==='flv'))unsupported('H.263 video output is implemented for the raw h263 muxer (.h263, -f h263), MOV (.mov), 3GP (.3gp) and 3G2 (.3g2)');
  let overwrite=false,noOverwrite=false;
  for(const option of command.global){if(option.name==='-y')overwrite=true;else if(option.name==='-n')noOverwrite=true;}
  let qscale:number|null=null,bitRate=200000,qmin=2,qmax=31,gopSize=12,maxBFrames=0,flags=0,codecBitexact=false,formatBitexact=false,displayAspect:Rational|null=null,trellis=0,mbd=0,obmc=false,mbInfo=0;
@@ -95,9 +107,10 @@ export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionN
  for(const option of output.options){
   const base=baseOf(option.name),text=option.value??'';
   if(codecOptionNames.has(option.name)||option.name==='-f')continue;
-  if(/^-(?:c|codec):[asdt]/.test(option.name)||['-acodec','-scodec'].includes(option.name))unsupported(`${option.name}: H.263 video outputs carry one video stream here; audio, subtitle and data encoding are not implemented`);
+  if(/^-(?:c|codec):[asdt]/.test(option.name)||['-acodec','-scodec'].includes(option.name))unsupported(`${option.name}: ${label} video outputs carry one video stream here; audio, subtitle and data encoding are not implemented`);
+  if(flv&&['-obmc','-mb_info','-flvflags'].includes(baseOf(option.name)))unsupported(`${option.name} is not implemented for FLV1 video outputs (obmc and mb_info are h263 encoder options; the default flvflags are implemented)`);
   if(option.name==='-bitexact'){codecBitexact=true;formatBitexact=true;continue;}
-  if(option.name==='-fflags'){const value=parseAvOptionFlags(text,{flush_packets:1,ignidx:2,genpts:4,nofillin:16,noparse:32,igndts:8,discardcorrupt:256,sortdts:65536,fastseek:524288,bitexact:1024,shortest:1048576,autobsf:2097152,default:2097152,max:2147483647,min:-2147483648,none:0,all:-1},2097152,profile,{syntax:'Invalid fflags expression',range:'Invalid fflags value'});if(value&~(1024|2097152))unsupported('Only the bitexact and autobsf format flags are implemented for H.263 video outputs');formatBitexact=(value&1024)!==0;continue;}
+  if(option.name==='-fflags'){const value=parseAvOptionFlags(text,{flush_packets:1,ignidx:2,genpts:4,nofillin:16,noparse:32,igndts:8,discardcorrupt:256,sortdts:65536,fastseek:524288,bitexact:1024,shortest:1048576,autobsf:2097152,default:2097152,max:2147483647,min:-2147483648,none:0,all:-1},2097152,profile,{syntax:'Invalid fflags expression',range:'Invalid fflags value'});if(value&~(1024|2097152))unsupported(`Only the bitexact and autobsf format flags are implemented for ${label} video outputs`);formatBitexact=(value&1024)!==0;continue;}
   if(option.name==='-aspect'){displayAspect=parseVideoDisplayAspect(text,profile);continue;}
   if(option.name==='-b'||option.name==='-vb'){bitRate=parseAvOptionInt(text,{default:200000,max:9223372036854775807,min:0,none:0,all:-1},0,9223372036854775807,profile,'b');continue;}
   const codecLevel=['-q','-qscale','-b','-g','-bf','-qmin','-qmax','-flags','-trellis','-mbd','-obmc','-mb_info','-threads','-thread_type'].includes(base);
@@ -126,15 +139,15 @@ export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionN
    }
    continue;
   }
-  if(refusedOptions.has(base))unsupported(`${option.name} is not implemented for the h263 encoder and its outputs (the default rate control, GOP, motion estimation and muxer settings are)`);
+  if(refusedOptions.has(base))unsupported(`${option.name} is not implemented for the ${codec} encoder and its outputs (the default rate control, GOP, motion estimation and muxer settings are)`);
   if(passthrough.test(option.name)){
    if(baseOf(option.name)==='-pix_fmt'){
     if(option.name!=='-pix_fmt'&&!videoSpecifiers.includes(specifierOf(option.name)))unsupported(`Unsupported stream specifier in ${option.name}`);
-    if(text!=='yuv420p')unsupported(`The h263 encoder with -pix_fmt ${text} is not implemented (it takes yuv420p only)`);
+    if(text!=='yuv420p')unsupported(`The ${codec} encoder with -pix_fmt ${text} is not implemented (it takes yuv420p only)`);
    }
    retained.push({...option});continue;
   }
-  unsupported(`Unsupported output option for h263 encoding: ${option.name}`);
+  unsupported(`Unsupported output option for ${codec} encoding: ${option.name}`);
  }
  // ff_mpv_encode_init checks that precede the picture-size checks, in their order (avcodec_open2 fails with EINVAL, 234).
  if(maxBFrames>16){warnings.push('Too many B-frames requested, maximum is 16.');maxBFrames=16;}
@@ -148,12 +161,12 @@ export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionN
  const refuse=(condition:boolean,message:string)=>{if(condition&&refusal===null)refusal=message;};
  refuse(obmc,'H.263 overlapped block motion compensation (-obmc 1, Annex F advanced prediction) is not implemented');
  refuse(mbInfo!==0,'H.263 macroblock info side data (-mb_info) is not implemented');
- refuse((flags&codecFlags.mv4)!==0,'H.263 four-vector macroblocks (-flags +mv4) are not implemented');
- refuse((flags&(codecFlags.pass1|codecFlags.pass2))!==0,'Two-pass H.263 encoding (-flags +pass1/+pass2, -pass) is not implemented');
- refuse((flags&~(codecFlags.bitexact|codecFlags.qscale|codecFlags.aic|codecFlags.global_header|codecFlags.mv4|codecFlags.pass1|codecFlags.pass2|codecFlags.ildct|codecFlags.ilme|codecFlags.cgop|codecFlags.low_delay))!==0,'Only the bitexact, aic (no effect on h263) and global_header codec flags are implemented for H.263 video encoding');
- refuse(trellis!==0,'Trellis quantization (-trellis) is not implemented for H.263 video encoding');
- refuse(mbd!==0,'Macroblock decisions other than simple (-mbd bits/rd) are not implemented for H.263 video encoding');
- refuse(qmax>31,'-qmax above 31 is not implemented for H.263 video encoding (the quantizer tables stop at qscale 31)');
+ refuse((flags&codecFlags.mv4)!==0,`${label} four-vector macroblocks (-flags +mv4) are not implemented`);
+ refuse((flags&(codecFlags.pass1|codecFlags.pass2))!==0,`Two-pass ${label} encoding (-flags +pass1/+pass2, -pass) is not implemented`);
+ refuse((flags&~(codecFlags.bitexact|codecFlags.qscale|codecFlags.aic|codecFlags.global_header|codecFlags.mv4|codecFlags.pass1|codecFlags.pass2|codecFlags.ildct|codecFlags.ilme|codecFlags.cgop|codecFlags.low_delay))!==0,`Only the bitexact, aic (no effect on ${codec}) and global_header codec flags are implemented for ${label} video encoding`);
+ refuse(trellis!==0,`Trellis quantization (-trellis) is not implemented for ${label} video encoding`);
+ refuse(mbd!==0,`Macroblock decisions other than simple (-mbd bits/rd) are not implemented for ${label} video encoding`);
+ refuse(qmax>31,`-qmax above 31 is not implemented for ${label} video encoding (the quantizer tables stop at qscale 31)`);
  if(flags&codecFlags.bitexact)codecBitexact=true;
  let globalQuality:number|null=null;
  if(qscale!==null&&qscale>=0){
@@ -166,15 +179,18 @@ export function prepareH263VideoOutput(command:ParsedCommand,profile:ExpressionN
   globalQuality=0;
  }
  retained.push({name:'-f',value:'rawvideo'},{name:'-c:v',value:'rawvideo'});
- const request:H263VideoRequest=Object.freeze({url:output.url,codec:'h263',muxer:muxer as H263Muxer|FailingMuxer,globalQuality,bitRate,qmin,qmax,gopSize,flags,refusal,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});
+ const request:H263VideoRequest=Object.freeze({url:output.url,codec,muxer:muxer as H263Muxer|FailingMuxer,globalQuality,bitRate,qmin,qmax,gopSize,flags,refusal,codecBitexact,formatBitexact,displayAspect,overwrite,noOverwrite,warnings:Object.freeze(warnings)});
  return Object.freeze({command:{global:command.global,inputs:command.inputs,outputs:[{url:output.url,options:retained}]},request});
 }
 /**
  * The ff_mpv_encode_init failures that follow the flag checks prepareH263VideoOutput made, in their order: the size limits,
  * interlacing, closed GOP (AVERROR_PATCHWELCOME, 176), low delay, qmin/qmax and the H.263 picture size.
  */
-export function h263OpenError(request:Pick<H263VideoRequest,'flags'|'qmin'|'qmax'>,width:number,height:number):{readonly message:string;readonly status:number}|null{
- const sizeError=h263SizeError(width,height);
+export function h263OpenError(request:Pick<H263VideoRequest,'flags'|'qmin'|'qmax'>&{readonly codec?:'h263'|'flv'},width:number,height:number):{readonly message:string;readonly status:number}|null{
+ const flv=request.codec==='flv',sizeError=flv?null:h263SizeError(width,height);
+ // The flv encoder's 16-bit limit sits where the H.263 size limits are; FLV1 has no picture size codes to check.
+ const flvError=flv?flvSizeError(width,height):null;
+ if(flvError)return {message:flvError,status:234};
  if(sizeError&&(width>2048||height>1152||(width&3)||(height&3)))return {message:sizeError,status:234};
  if(request.flags&(codecFlags.ildct|codecFlags.ilme))return {message:'interlacing not supported by codec',status:234};
  // scenechange_threshold stays 0 (sc_threshold is not implemented), so a closed GOP always fails.
@@ -206,13 +222,14 @@ function muxerFailure(muxer:H263VideoRequest['muxer']):string|null{
  */
 export async function writeH263Video(context:BackendContext,request:H263VideoRequest,stream:H263VideoStream,frames:AsyncIterable<MediaPacket>):Promise<readonly string[]>{
  const {signal,budget}=context;
- if(stream.pixelFormat!=='yuv420p')unsupported(`The h263 encoder received ${stream.pixelFormat} frames; only yuv420p is implemented`);
+ const flv=request.codec==='flv';
+ if(stream.pixelFormat!=='yuv420p')unsupported(`The ${request.codec} encoder received ${stream.pixelFormat} frames; only yuv420p is implemented`);
  const openError=h263OpenError(request,stream.width,stream.height);
  if(openError)invalid(openError.message,openError.status);
  if(request.refusal)unsupported(request.refusal);
- if(stream.arithmetic==='x86_64')unsupported('The h263 encoder on the linux-x64 profile is not implemented: its SSE2 forward DCT, quantizer and IDCT are not ported (use -cpuflags 0 for the C path)');
+ if(stream.arithmetic==='x86_64')unsupported(`The ${request.codec} encoder on the linux-x64 profile is not implemented: its SSE2 forward DCT, quantizer and IDCT are not ported (use -cpuflags 0 for the C path)`);
  const rate=stream.frameRate;
- if(rate.num<=0n||rate.den<=0n)unsupported('The h263 encoder needs a known frame rate');
+ if(rate.num<=0n||rate.den<=0n)unsupported(`The ${request.codec} encoder needs a known frame rate`);
  if(rate.num>2147483647n||rate.den>2147483647n)unsupported(`${rate.num}/${rate.den} fps is beyond the int time base of the encoder`);
  const sar=request.displayAspect?videoSampleAspect(request.displayAspect,stream.width,stream.height):videoSampleAspect(undefined,stream.width,stream.height,false,stream.sampleAspectRatio);
  const timeBase={num:Number(rate.den),den:Number(rate.num)};
@@ -220,15 +237,16 @@ export async function writeH263Video(context:BackendContext,request:H263VideoReq
  const maxPacketBytes=Math.min(budget.maxBufferBytes*64,2147483647);
  let encoder:H263VideoEncoder;
  try{
-  encoder=new H263VideoEncoder({width:stream.width,height:stream.height,timeBase,frameRate:{num:Number(rate.num),den:Number(rate.den)},sampleAspectRatio:{num:Number(sar.num),den:Number(sar.den)},
-   bitRate:request.bitRate,bitRateTolerance,globalQuality:request.globalQuality,qmin:request.qmin,qmax:request.qmax,gopSize:request.gopSize,dsp:stream.arithmetic==='scalar'?'c':'neon'},{maxPacketBytes});
+  const encoderOptions={width:stream.width,height:stream.height,timeBase,frameRate:{num:Number(rate.num),den:Number(rate.den)},sampleAspectRatio:{num:Number(sar.num),den:Number(sar.den)},
+   bitRate:request.bitRate,bitRateTolerance,globalQuality:request.globalQuality,qmin:request.qmin,qmax:request.qmax,gopSize:request.gopSize,dsp:stream.arithmetic==='scalar'?'c' as const:'neon' as const};
+  encoder=flv?new FlvVideoEncoder(encoderOptions,{maxPacketBytes}):new H263VideoEncoder(encoderOptions,{maxPacketBytes});
  }catch(error){if(error instanceof H263EncoderError)invalid(error.message,error.exitCode);throw error;}
  const failure=muxerFailure(request.muxer);
  if(failure)invalid(failure);
  const coded=encoder.sampleAspectRatio,streamSar:Rational={num:BigInt(coded.num),den:BigInt(coded.den)};
  // Resident pictures: the input copy, the reference and the current reconstruction.
  const picture=H263VideoEncoder.pictureBytes(stream.width,stream.height),resident=picture*4+maxPacketBytes/16;
- if(resident>budget.maxResidentBytes)throw new ExecutionError('resource-budget','h263 encoder pictures exceed the configured payload budget');
+ if(resident>budget.maxResidentBytes)throw new ExecutionError('resource-budget',`${request.codec} encoder pictures exceed the configured payload budget`);
  for(const warning of request.warnings)context.reportDiagnostic?.({code:'encoder-warning',message:warning});
  const width=stream.width,height=stream.height,cw=(width+1)>>1,ch=(height+1)>>1,frameBytes=width*height+2*cw*ch;
  const encoderBase={num:BigInt(timeBase.num),den:BigInt(timeBase.den)};
@@ -236,7 +254,7 @@ export async function writeH263Video(context:BackendContext,request:H263VideoReq
   try{
    for await(const frame of frames){
     signal.throwIfAborted();
-    if(frame.data.length!==frameBytes)throw new ExecutionError('invalid-data','Unexpected h263 input frame size');
+    if(frame.data.length!==frameBytes)throw new ExecutionError('invalid-data',`Unexpected ${request.codec} input frame size`);
     const pts=Number(rescaleQRounding(frame.pts!,frame.timeBase,encoderBase,AV_ROUND_NEAR_INF));
     const data=frame.data,planes:[Uint8Array,Uint8Array,Uint8Array]=[data.subarray(0,width*height),data.subarray(width*height,width*height+cw*ch),data.subarray(width*height+cw*ch)];
     const packet=encoder.encode({planes,linesizes:[width,cw,cw],pts},signal);
@@ -246,6 +264,20 @@ export async function writeH263Video(context:BackendContext,request:H263VideoReq
   }catch(error){if(error instanceof H263EncoderError)invalid(error.message,error.exitCode);throw error;}
  }
  const maxWriteBytes=Math.max(4096,budget.maxBufferBytes);
+ if(request.muxer==='flv'){
+  // flvenc.c backfills duration and filesize in the trailer: the packets are held within the resident budget first.
+  const held:H263Packet[]=[];let bytes=0;
+  for await(const packet of packets()){bytes+=packet.data.length+64;if(bytes>budget.maxResidentBytes)throw new ExecutionError('resource-budget','FLV1 output exceeds the configured resident budget (flv_write_trailer backfills the header)');held.push(packet);}
+  if(!held.length)unsupported('FLV1 output without any encoded packet is not implemented');
+  // mux_fixup_ts: av_packet_rescale_ts from the encoder time base to the muxer's 1/1000 (each packet lasts one frame).
+  const ms:Rational={num:1n,den:1000n},duration=rescaleQRounding(1n,encoderBase,ms,AV_ROUND_NEAR_INF);
+  const ordered:FlvOrderedPacket[]=held.map(packet=>{const ts=rescaleQRounding(BigInt(packet.pts),encoderBase,ms,AV_ROUND_NEAR_INF);return {stream:0,pts:ts,dts:ts,duration,key:packet.key,size:packet.data.length,read:()=>packet.data};});
+  for(let i=1;i<ordered.length;i++)if(ordered[i]!.dts<=ordered[i-1]!.dts)unsupported('FLV1 output whose millisecond timestamps collide (frame rates above 1000 fps) is not implemented');
+  const muxStream:FlvMuxStream={kind:'video',codec:'flv1',extradata:null,bitRate:BigInt(request.bitRate),width,height,avgFrameRate:{num:rate.num,den:rate.den}};
+  // The CLI's metadata copy leaves only mux.c's "encoder" tag, which AVFMT_FLAG_BITEXACT removes.
+  const metadata=request.formatBitexact?[]:[{key:'encoder',value:FLV_LAVF_IDENT}];
+  return writeFlv(context,{output:{url:request.url,options:[]},overwrite:request.overwrite,noOverwrite:request.noOverwrite,flags:{noSequenceEnd:false,noMetadata:false,noDurationFilesize:false}},[muxStream],metadata,()=>Promise.resolve(ordered));
+ }
  if(request.muxer==='mov'||request.muxer==='3gp'||request.muxer==='3g2'){
   // The MOV family plans its index from every packet: those are held within the resident budget first.
   const held:H263Packet[]=[];let bytes=0;

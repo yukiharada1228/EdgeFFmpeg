@@ -11,7 +11,7 @@ Everything else is the mpegvideo_enc core that [the mpeg4 encoder](mpeg4-video-e
 
 Notices: `packages/avcodec/NOTICE-H263-ENCODER`, `packages/avformat/NOTICE-H263-ENCODER` (and a line in `packages/containers/NOTICE-MOVENC`).
 
-Capabilities, all `partial`: `encoder.h263`, `codec.h263`, `muxer.h263`. The h263 decoder, the h263p encoder and the flv (Sorenson H.263) encoder are not part of this work.
+Capabilities, all `partial`: `encoder.h263`, `codec.h263`, `muxer.h263`. The h263p encoder is not part of this work; the h263 decoder and the flv (Sorenson H.263) encoder and decoder are described in [H.263 and FLV1 video](h263-flv-video.md).
 
 ## Code
 
@@ -20,7 +20,7 @@ Capabilities, all `partial`: `encoder.h263`, `codec.h263`, `muxer.h263`. The h26
 | `packages/avcodec/src/h263/encoder.ts` | `H263VideoEncoder`: the picture header, `h263_encode_mb`/`h263_encode_block`, `get_rl_index`; `h263SizeError`, `h263SourceFormat`, `H263_FORMATS`. |
 | `packages/avcodec/src/mpeg4/encoder.ts` | `MpegVideoEncoderVariant` (unrestricted vectors, flip-flop rounding, `h263_pred`, `fcode_tab`, `min/max_qcoeff`, DC scale tables), protected members, `writeSliceEnd`, the qscale-3 rule of `encode_picture`; `BitWriter` exported. |
 | `packages/avformat/src/h263-video-output.ts` | Encoder selection, option parsing, the `ff_mpv_encode_init` failures in their order, refusals, and `writeH263Video` (raw h263 and the MOV family). |
-| `packages/avformat/src/mpeg-video-output.ts` | Routes H.263 requests through the MPEG video session; refuses `-c:v h263p`/`flv`; the h263 muxer's codec check for MPEG-1/2. |
+| `packages/avformat/src/mpeg-video-output.ts` | Routes H.263 (and FLV1) requests through the MPEG video session; refuses `-c:v h263p`; the h263 muxer's codec check for MPEG-1/2. |
 | `packages/avformat/src/mpeg4-video-output.ts` | `-c:v mpeg4` to `.h263`/`-f h263` fails after the encoder opened, like the m1v/m2v check. |
 | `packages/containers/src/mp4/mov-variant.ts` | The `h263` codec: `d263` and `fiel` in the sample entry. |
 | `packages/cli/src/index.ts` | Adds `-obmc` and `-mb_info` (only to refuse their non-default values). |

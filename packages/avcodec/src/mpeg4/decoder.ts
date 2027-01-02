@@ -105,7 +105,8 @@ const av_log2=(v:number)=>31-Math.clz32(v|1);
 const rl32=(s:string)=>s.charCodeAt(0)|s.charCodeAt(1)<<8|s.charCodeAt(2)<<16|s.charCodeAt(3)<<24;
 const unsignedLess=(value:number,bound:number)=>(value>>>0)<bound;
 
-interface Picture {
+/** A decoded picture with the per-macroblock tables the prediction of later pictures reads (also ../h263/decoder.ts). */
+export interface Mpeg4Picture {
  readonly y:Uint8Array;readonly u:Uint8Array;readonly v:Uint8Array;
  readonly mbType:Int32Array;readonly mbskip:Uint8Array;readonly qscale:Int8Array;
  /** motion_val[0] as (x, y) int16 pairs with 4 pairs of leading padding. */
@@ -147,50 +148,50 @@ function scan(input:string,format:string):{count:number;values:Array<number|stri
 }
 
 export class Mpeg4VideoDecoder {
- private idctPut:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
- private idctAdd:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
- private permutation:Uint8Array;
- private idctName:'neon'|'c'|'xvid';
- private readonly autoIdct:boolean;
- private readonly codecTag:number;
- private readonly bitexact:boolean;
- private readonly maxPixels:number;
+ protected idctPut:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
+ protected idctAdd:(block:Int16Array,dest:Uint8Array,offset:number,stride:number)=>void;
+ protected permutation:Uint8Array;
+ protected idctName:'neon'|'c'|'xvid';
+ protected readonly autoIdct:boolean;
+ protected readonly codecTag:number;
+ protected readonly bitexact:boolean;
+ protected readonly maxPixels:number;
  // VOL and user data state.
- private voType=0;private volControlParameters=0;private lowDelay=0;private shape=0;private timeIncrementBits=4;
- private frameRateNum=0;private frameRateDen=1;private width=0;private height=0;private progressiveSequence=1;
- private spriteUsage=0;private quantPrecision=5;private mpegQuant=0;private quarterSample=0;private resyncMarker=0;
- private dataPartitioning=0;private newPred=0;private scalability=0;private tFrame=0;
- private cplxI=0;private cplxP=0;private cplxB=0;private sar:Mpeg4Rational={num:0,den:1};
- private divxVersion=-1;private divxBuild=-1;private xvidBuild=-1;private lavcBuild=-1;private divxPacked=false;
- private profile=-99;private level=-99;private colorPrimaries=2;private colorTransfer=2;private colorSpace=2;private fullRange:boolean|null=null;
- private workaroundBugs=FF_BUG_AUTODETECT;private pictureNumber=0;private sawVol=false;
- private readonly intraMatrix=new Uint16Array(64);private readonly interMatrix=new Uint16Array(64);
+ protected voType=0;protected volControlParameters=0;protected lowDelay=0;protected shape=0;protected timeIncrementBits=4;
+ protected frameRateNum=0;protected frameRateDen=1;protected width=0;protected height=0;protected progressiveSequence=1;
+ protected spriteUsage=0;protected quantPrecision=5;protected mpegQuant=0;protected quarterSample=0;protected resyncMarker=0;
+ protected dataPartitioning=0;protected newPred=0;protected scalability=0;protected tFrame=0;
+ protected cplxI=0;protected cplxP=0;protected cplxB=0;protected sar:Mpeg4Rational={num:0,den:1};
+ protected divxVersion=-1;protected divxBuild=-1;protected xvidBuild=-1;protected lavcBuild=-1;protected divxPacked=false;
+ protected profile=-99;protected level=-99;protected colorPrimaries=2;protected colorTransfer=2;protected colorSpace=2;protected fullRange:boolean|null=null;
+ protected workaroundBugs=FF_BUG_AUTODETECT;protected pictureNumber=0;protected sawVol=false;
+ protected readonly intraMatrix=new Uint16Array(64);protected readonly interMatrix=new Uint16Array(64);
  // Picture header state.
- private pictType=0;private timeBase=0;private lastTimeBase=0;private time=0;private ppTime=0;private pbTime=0;private lastNonBTime=0;
- private noRounding=0;private intraDcThreshold=99;private alternateScan=0;private qscale=1;private chromaQscale=1;private yDcScale=8;private cDcScale=8;
- private fCode=1;private bCode=1;private skippedLastFrame=false;
- private readonly directScaleMv=[new Int16Array(64),new Int16Array(64)];
- private readonly intraScantable=new Uint8Array(64);private readonly rasterEnd=new Uint8Array(64);
- private readonly intraHScantable=new Uint8Array(64);private readonly intraVScantable=new Uint8Array(64);
+ protected pictType=0;protected timeBase=0;protected lastTimeBase=0;protected time=0;protected ppTime=0;protected pbTime=0;protected lastNonBTime=0;
+ protected noRounding=0;protected intraDcThreshold=99;protected alternateScan=0;protected qscale=1;protected chromaQscale=1;protected yDcScale=8;protected cDcScale=8;
+ protected fCode=1;protected bCode=1;protected skippedLastFrame=false;
+ protected readonly directScaleMv=[new Int16Array(64),new Int16Array(64)];
+ protected readonly intraScantable=new Uint8Array(64);protected readonly rasterEnd=new Uint8Array(64);
+ protected readonly intraHScantable=new Uint8Array(64);protected readonly intraVScantable=new Uint8Array(64);
  // Context.
- private contextInitialized=false;private mbWidth=0;private mbHeight=0;private mbStride=0;private b8Stride=0;private mbNum=0;
- private hEdgePos=0;private vEdgePos=0;private info:Mpeg4StreamInfo|null=null;
- private dcVal=new Int16Array(0);private acVal=new Int16Array(0);private acOffset=0;private mbintra=new Uint8Array(0);
- private last:Picture|null=null;private next:Picture|null=null;private cur:Picture|null=null;private codedCount=0;
- private bitstreamBuffer:Uint8Array|null=null;
+ protected contextInitialized=false;protected mbWidth=0;protected mbHeight=0;protected mbStride=0;protected b8Stride=0;protected mbNum=0;
+ protected hEdgePos=0;protected vEdgePos=0;protected info:Mpeg4StreamInfo|null=null;
+ protected dcVal=new Int16Array(0);protected acVal=new Int16Array(0);protected acOffset=0;protected mbintra=new Uint8Array(0);
+ protected last:Mpeg4Picture|null=null;protected next:Mpeg4Picture|null=null;protected cur:Mpeg4Picture|null=null;protected codedCount=0;
+ protected bitstreamBuffer:Uint8Array|null=null;
  /** B-VOPs dropped for lack of a reference, or whose timing decode_vop_header rejects, and not-coded VOPs. */
  skippedBFrames=0;notCodedVops=0;
  /** The time of every VOP header read (coded, not coded or skipped), in decode order. */
  readonly vopTimes:number[]=[];
  // Macroblock state.
- private gb=new BitReader(new Uint8Array(0));private mbX=0;private mbY=0;private resyncMbX=0;private resyncMbY=0;private firstSliceLine=0;
- private mbIntra=0;private acPred=0;private mvDir=0;private mvType=0;private mbSkipped=0;
- private readonly mv=[[[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0]]];
- private readonly lastMv=[[[0,0],[0,0]],[[0,0],[0,0]]];
- private readonly blockIndex=new Int32Array(6);private readonly blockWrap=new Int32Array(6);
- private readonly blockLastIndex=new Int32Array(6);
- private readonly blocks:Int16Array[]=Array.from({length:6},()=>new Int16Array(64));
- private readonly emu=new Uint8Array(24*40);
+ protected gb=new BitReader(new Uint8Array(0));protected mbX=0;protected mbY=0;protected resyncMbX=0;protected resyncMbY=0;protected firstSliceLine=0;
+ protected mbIntra=0;protected acPred=0;protected mvDir=0;protected mvType=0;protected mbSkipped=0;
+ protected readonly mv=[[[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0]]];
+ protected readonly lastMv=[[[0,0],[0,0]],[[0,0],[0,0]]];
+ protected readonly blockIndex=new Int32Array(6);protected readonly blockWrap=new Int32Array(6);
+ protected readonly blockLastIndex=new Int32Array(6);
+ protected readonly blocks:Int16Array[]=Array.from({length:6},()=>new Int16Array(64));
+ protected readonly emu=new Uint8Array(24*40);
 
  constructor(options:Mpeg4DecoderOptions={}){
   const idct=options.idct??'neon';
@@ -212,7 +213,7 @@ export class Mpeg4VideoDecoder {
  }
  get streamInfo():Mpeg4StreamInfo|null{return this.info;}
 
- private initScantables():void{
+ protected initScantables():void{
   const perm=this.permutation,scan=this.alternateScan?alternateVerticalScan:zigzagDirect;
   for(let i=0,end=-1;i<64;i++){const j=perm[scan[i]!]!;this.intraScantable[i]=j;if(j>end)end=j;this.rasterEnd[i]=end;}
   const h=this.alternateScan?alternateVerticalScan:alternateHorizontalScan;
@@ -250,8 +251,8 @@ export class Mpeg4VideoDecoder {
   return [];
  }
 
- private tag=0;
- private output(pic:Picture,repeated:boolean,tag=pic.tag):Mpeg4DecodedFrame{
+ protected tag=0;
+ protected output(pic:Mpeg4Picture,repeated:boolean,tag=pic.tag):Mpeg4DecodedFrame{
   const info=pic.info??this.info!,w=info.width,h=info.height,cw=(w+1)>>1,ch=(h+1)>>1,ls=this.mbWidth*16,cls=ls>>1;
   const y=new Uint8Array(w*h),u=new Uint8Array(cw*ch),v=new Uint8Array(cw*ch);
   for(let r=0;r<h;r++)y.set(pic.y.subarray(r*ls,r*ls+w),r*w);
@@ -263,7 +264,7 @@ export class Mpeg4VideoDecoder {
  // ---------------------------------------------------------------------------------------------------- headers
 
  /** mpeg4_decode_picture_header: the packed B-frame buffer, then ff_mpeg4_parse_picture_header. */
- private decodePictureHeader():'ok'|'skipped'{
+ protected decodePictureHeader():'ok'|'skipped'{
   this.skippedLastFrame=false;
   if(this.bitstreamBuffer){
    const bufSize=Math.max(0,this.gb.left())>>3,buf=this.gb.data;
@@ -280,7 +281,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** ff_mpeg4_parse_picture_header: the start code loop over VOS/VO/VOL/user data/GOP headers, then the VOP header. */
- private parsePictureHeader(gb:BitReader,header:boolean):'ok'|'skipped'{
+ protected parsePictureHeader(gb:BitReader,header:boolean):'ok'|'skipped'{
   gb.align();
   let startcode=0xff,vol=0;
   for(;;){
@@ -308,13 +309,13 @@ export class Mpeg4VideoDecoder {
   return this.decodeVopHeader(gb);
  }
 
- private decodeGopHeader(gb:BitReader):void{
+ protected decodeGopHeader(gb:BitReader):void{
   if(!gb.peek(23))return;
   const hours=gb.read(5),minutes=gb.read(6);gb.skip(1);const seconds=gb.read(6);
   this.timeBase=seconds+60*(minutes+60*hours);
   gb.skip(2);
  }
- private decodeVisualObject(gb:BitReader):void{
+ protected decodeVisualObject(gb:BitReader):void{
   if(gb.read1())gb.skip(7);
   const type=gb.read(4);
   if(type===1||type===2){
@@ -327,7 +328,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** decode_vol_header for rectangular, non-studio layers; the unported tools are refused. */
- private decodeVolHeader(gb:BitReader):void{
+ protected decodeVolHeader(gb:BitReader):void{
   gb.skip(1);
   this.voType=gb.read(8);
   if(this.voType===0x0e||this.voType===0x0f)throw new Mpeg4UnsupportedError('MPEG-4 studio profile video object layers are not supported');
@@ -426,7 +427,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** decode_user_data: the DivX, FFmpeg/Lavc and Xvid version strings. */
- private decodeUserData(gb:BitReader):void{
+ protected decodeUserData(gb:BitReader):void{
   let text='';
   for(let i=0;i<255&&gb.pos<gb.sizeBits;i++){
    if(gb.peek(23)===0)break;
@@ -451,7 +452,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** decode_vop_header for rectangular, progressive, non-sprite layers. */
- private decodeVopHeader(gb:BitReader):'ok'|'skipped'{
+ protected decodeVopHeader(gb:BitReader):'ok'|'skipped'{
   if(!this.sawVol)throw new Mpeg4DecodeError('MPEG-4 VOP without a preceding VOL header','no-vol');
   this.pictType=gb.read(2)+I_TYPE;
   if(this.pictType===S_TYPE)throw new Mpeg4UnsupportedError('MPEG-4 S-VOPs (sprites/GMC) are not supported');
@@ -498,7 +499,7 @@ export class Mpeg4VideoDecoder {
   return 'ok';
  }
 
- private initDirectMv():void{
+ protected initDirectMv():void{
   for(let i=0;i<64;i++){
    this.directScaleMv[0]![i]=Math.trunc((i-32)*this.pbTime/this.ppTime);
    this.directScaleMv[1]![i]=Math.trunc((i-32)*(this.pbTime-this.ppTime)/this.ppTime);
@@ -506,7 +507,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** ff_mpeg4_workaround_bugs (with FF_BUG_AUTODETECT) and switch_to_xvid_idct. */
- private workaroundBugsInit():void{
+ protected workaroundBugsInit():void{
   const tag=this.codecTag;
   if(this.xvidBuild===-1&&this.divxVersion===-1&&this.lavcBuild===-1){
    if(['XVID','XVIX','RMP4','ZMP4','SIPP'].some(name=>tag===rl32(name)))this.xvidBuild=0;
@@ -541,7 +542,7 @@ export class Mpeg4VideoDecoder {
  // ---------------------------------------------------------------------------------------------------- context and pictures
 
  /** ff_mpv_common_init / ff_mpv_init_context_frame for the first VOP. */
- private initContext():void{
+ protected initContext():void{
   if(this.width<=0||this.height<=0)throw new Mpeg4DecodeError(`Invalid MPEG-4 picture size ${this.width}x${this.height}`);
   if(this.width*this.height>this.maxPixels)throw new Mpeg4UnsupportedError(`MPEG-4 picture size ${this.width}x${this.height} exceeds the configured budget`);
   this.mbWidth=(this.width+15)>>4;this.mbHeight=(this.height+15)>>4;
@@ -563,12 +564,12 @@ export class Mpeg4VideoDecoder {
   this.info=Object.freeze({width:this.width,height:this.height,sampleAspectRatio:sar,frameRate:{num:this.frameRateNum,den:this.frameRateDen},lowDelay:!!this.lowDelay,profile:this.profile,level:this.level,colorPrimaries:this.colorPrimaries,colorTransfer:this.colorTransfer,colorSpace:this.colorSpace,fullRange:this.fullRange,idct:this.idctName});
   this.contextInitialized=true;
  }
- private allocPicture(dummy:boolean):Picture{
+ protected allocPicture(dummy:boolean):Mpeg4Picture{
   const size=this.mbWidth*16*this.mbHeight*16,mbArray=this.mbHeight*this.mbStride;
   return {y:new Uint8Array(size),u:new Uint8Array(size>>2),v:new Uint8Array(size>>2),mbType:new Int32Array(mbArray+this.mbStride*2+1),mbskip:new Uint8Array(mbArray+2),qscale:new Int8Array(mbArray+this.mbStride*2+1),motion:new Int16Array(2*(this.b8Stride*this.mbHeight*2+4)),pictType:this.pictType,dummy,codedNumber:dummy?-1:this.codedCount++,time:this.time,info:this.info,tag:this.tag};
  }
  /** ff_mpv_frame_start and ff_mpv_alloc_dummy_frames. */
- private frameStart():void{
+ protected frameStart():void{
   this.mbSkipped=0;
   const cur=this.allocPicture(false);
   this.cur=cur;
@@ -581,7 +582,7 @@ export class Mpeg4VideoDecoder {
   if(this.last?.dummy)throw new Mpeg4UnsupportedError('MPEG-4 streams that do not start with an I-VOP are not supported (Native outputs a grey dummy reference)');
  }
  /** ff_mpeg4_frame_end: buffer the packed B-VOP that follows a DivX 5 packed P-VOP. */
- private frameEnd(packet:Uint8Array):void{
+ protected frameEnd(packet:Uint8Array):void{
   if(!this.divxPacked)return;
   const currentPos=this.gb.data!==packet?0:this.gb.pos>>3;
   let found=false;
@@ -595,21 +596,21 @@ export class Mpeg4VideoDecoder {
 
  // ---------------------------------------------------------------------------------------------------- slices
 
- private setQscale(qscale:number):void{
+ protected setQscale(qscale:number):void{
   qscale=qscale<1?1:qscale>31?31:qscale;
   this.qscale=qscale;this.chromaQscale=qscale;
   this.yDcScale=yDcScaleTable[qscale]!;this.cDcScale=cDcScaleTable[qscale]!;
  }
- private initBlockIndex():void{
+ protected initBlockIndex():void{
   const b8=this.b8Stride,ms=this.mbStride,y=this.mbY,x=this.mbX,mh=this.mbHeight;
   this.blockIndex[0]=b8*(y*2)-2+x*2;this.blockIndex[1]=b8*(y*2)-1+x*2;
   this.blockIndex[2]=b8*(y*2+1)-2+x*2;this.blockIndex[3]=b8*(y*2+1)-1+x*2;
   this.blockIndex[4]=ms*(y+1)+b8*mh*2+x-1;this.blockIndex[5]=ms*(y+mh+2)+b8*mh*2+x-1;
  }
- private updateBlockIndex():void{const b=this.blockIndex;b[0]=b[0]!+2;b[1]=b[1]!+2;b[2]=b[2]!+2;b[3]=b[3]!+2;b[4]=b[4]!+1;b[5]=b[5]!+1;}
+ protected updateBlockIndex():void{const b=this.blockIndex;b[0]=b[0]!+2;b[1]=b[1]!+2;b[2]=b[2]!+2;b[3]=b[3]!+2;b[4]=b[4]!+1;b[5]=b[5]!+1;}
 
  /** The slice loop of ff_h263_decode_frame: decode_slice, then ff_h263_resync and ff_mpeg4_clean_buffers per video packet. */
- private decodeSlices():void{
+ protected decodeSlices():void{
   this.mbX=0;this.mbY=0;
   this.decodeSlice();
   while(this.mbY<this.mbHeight){
@@ -621,7 +622,7 @@ export class Mpeg4VideoDecoder {
   }
  }
  /** ff_h263_resync for MPEG-4: the video packet header at the aligned position, or a search from the last resync point. */
- private resync():number{
+ protected resync():number{
   const gb=this.gb;
   gb.skip(1);gb.align();
   if(gb.peek(16)===0){const pos=gb.pos;if(this.videoPacketHeader())return pos;}
@@ -632,8 +633,8 @@ export class Mpeg4VideoDecoder {
   }
   return -1;
  }
- private lastResyncPos=0;
- private prefixLength():number{
+ protected lastResyncPos=0;
+ protected prefixLength():number{
   switch(this.pictType){
    case I_TYPE:return 16;
    case P_TYPE:return this.fCode+15;
@@ -641,7 +642,7 @@ export class Mpeg4VideoDecoder {
   }
  }
  /** ff_mpeg4_decode_video_packet_header; false where Native returns an error. */
- private videoPacketHeader():boolean{
+ protected videoPacketHeader():boolean{
   const gb=this.gb,mbNumBits=av_log2(this.mbNum-1)+1;
   if(gb.pos>gb.sizeBits-20)return false;
   let len=0;
@@ -661,7 +662,7 @@ export class Mpeg4VideoDecoder {
   return true;
  }
  /** ff_mpeg4_clean_buffers. */
- private cleanBuffers():void{
+ protected cleanBuffers():void{
   const lWrap=this.b8Stride,cWrap=this.mbStride,mh=this.mbHeight,o=this.acOffset;
   const lXy=(2*this.mbY-1)*lWrap+this.mbX*2-1,uXy=2*mh*lWrap+this.mbY*cWrap+this.mbX-1,vXy=uXy+cWrap*(mh+1);
   this.acVal.fill(0,(o+lXy)*16,(o+lXy+lWrap*2+1)*16);
@@ -671,7 +672,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** decode_slice for non-partitioned MPEG-4 frames. */
- private decodeSlice():void{
+ protected decodeSlice():void{
   const gb=this.gb;
   this.lastResyncPos=gb.pos;
   this.firstSliceLine=1;this.resyncMbX=this.mbX;this.resyncMbY=this.mbY;
@@ -701,7 +702,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** ff_h263_clean_intra_table_entries / ff_clean_intra_table_entries. */
- private cleanIntraTableEntries(mbXy:number):void{
+ protected cleanIntraTableEntries(mbXy:number):void{
   if(!this.mbintra[mbXy])return;
   this.mbintra[mbXy]=0;
   const wrap=this.b8Stride,o=this.acOffset,xy=this.blockIndex[0]!,uxy=this.blockIndex[4]!,vxy=this.blockIndex[5]!;
@@ -714,7 +715,7 @@ export class Mpeg4VideoDecoder {
   ac.fill(0,(o+vxy)*16,(o+vxy+1)*16);
  }
  /** ff_h263_update_motion_val (frame MVs only). */
- private updateMotionVal():void{
+ protected updateMotionVal():void{
   if(this.mvType===MV_TYPE_8X8)return;
   const mx=this.mbIntra?0:this.mv[0]![0]![0]!,my=this.mbIntra?0:this.mv[0]![0]![1]!;
   const m=this.cur!.motion,wrap=this.b8Stride,xy=this.blockIndex[0]!;
@@ -724,7 +725,7 @@ export class Mpeg4VideoDecoder {
  // ---------------------------------------------------------------------------------------------------- macroblocks
 
  /** ff_h263_pred_motion. */
- private predMotion(block:number):[number,number]{
+ protected predMotion(block:number):[number,number]{
   const m=this.cur!.motion,wrap=this.b8Stride,base=this.blockIndex[block]!+4;
   const off=[2,1,1,-1][block]!;
   const ax=()=>m[2*(base-1)]!,ay=()=>m[2*(base-1)+1]!;
@@ -751,7 +752,7 @@ export class Mpeg4VideoDecoder {
   return [midPred(ax(),b[0],c[0]),midPred(ay(),b[1],c[1])];
  }
  /** ff_h263_decode_motion without the H.263 long vectors; 0xffff for an invalid code. */
- private decodeMotion(pred:number,fCode:number):number{
+ protected decodeMotion(pred:number,fCode:number):number{
   const gb=this.gb,code=mvVlc.decode(gb);
   if(code===0)return pred;
   if(code<0)return 0xffff;
@@ -762,14 +763,14 @@ export class Mpeg4VideoDecoder {
   val+=pred;
   return signExtend(val,5+fCode);
  }
- private motionOrFail(pred:number,fCode:number):number{
+ protected motionOrFail(pred:number,fCode:number):number{
   const v=this.decodeMotion(pred,fCode);
   if(v>=0xffff)throw new Mpeg4DecodeError(`invalid motion vector code at ${this.mbX} ${this.mbY}`);
   return v;
  }
 
  /** mpeg4_decode_mb; returns SLICE_OK or SLICE_END. */
- private decodeMb():number{
+ protected decodeMb():number{
   const gb=this.gb,cur=this.cur!,xy=this.mbX+this.mbY*this.mbStride,blocks=this.blocks;
   const quantTab=[-1,-2,1,2];
   let cbp=0,dquant=0,cbpc=0;
@@ -887,7 +888,7 @@ export class Mpeg4VideoDecoder {
   return this.endOfMb(xy);
  }
  /** The per-MB end of slice check of mpeg4_decode_mb. */
- private endOfMb(xy:number):number{
+ protected endOfMb(xy:number):number{
   const next=this.isResync();
   if(next){
    if(this.mbX+this.mbY*this.mbWidth+1>=next)return SLICE_END;
@@ -900,7 +901,7 @@ export class Mpeg4VideoDecoder {
   return SLICE_OK;
  }
  /** mpeg4_is_resync: 0, or the macroblock number of the next video packet (mb_num at the end of the VOP). */
- private isResync():number{
+ protected isResync():number{
   const gb=this.gb;
   if(this.workaroundBugs&FF_BUG_NO_PADDING&&!this.resyncMarker)return 0;
   let bitsCount=gb.pos,v=gb.peek(16);
@@ -928,7 +929,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** ff_mpeg4_set_direct_mv for progressive colocated macroblocks; returns the mb_type bits. */
- private setDirectMv(mx:number,my:number):number{
+ protected setDirectMv(mx:number,my:number):number{
   const next=this.next!,colocated=next.mbType[this.mbX+this.mbY*this.mbStride]!;
   if(colocated&MB_TYPE_8x8){
    this.mvType=MV_TYPE_8X8;
@@ -941,7 +942,7 @@ export class Mpeg4VideoDecoder {
   this.mvType=MV_TYPE_16X16;
   return MB_TYPE_DIRECT2|MB_TYPE_16x16|MB_TYPE_BIDIR_MV;
  }
- private setOneDirectMv(mx:number,my:number,i:number):void{
+ protected setOneDirectMv(mx:number,my:number,i:number):void{
   const xy=this.blockIndex[i]!+4,m=this.next!.motion,pp=this.ppTime&0xffff,pb=this.pbTime&0xffff;
   const axis=(p:number,d:number,k:number)=>{
    if(unsignedLess(p+32,64)){
@@ -956,7 +957,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** mpeg4_pred_dc. */
- private predDc(n:number):{pred:number;dir:number}{
+ protected predDc(n:number):{pred:number;dir:number}{
   const dc=this.dcVal,at=this.acOffset+this.blockIndex[n]!,wrap=this.blockWrap[n]!;
   let a=dc[at-1]!,b=dc[at-1-wrap]!,c=dc[at-wrap]!;
   if(this.firstSliceLine&&n!==3){
@@ -967,7 +968,7 @@ export class Mpeg4VideoDecoder {
   return Math.abs(a-b)<Math.abs(b-c)?{pred:c,dir:1}:{pred:a,dir:0};
  }
  /** mpeg4_get_level_dc (default err_recognition: clip without failing). */
- private levelDc(n:number,pred:number,level:number):number{
+ protected levelDc(n:number,pred:number,level:number):number{
   const scale=n<4?this.yDcScale:this.cDcScale;
   pred=Math.trunc((pred+(scale>>1))/scale);
   level+=pred;
@@ -981,7 +982,7 @@ export class Mpeg4VideoDecoder {
   return ret;
  }
  /** ff_mpeg4_pred_ac. */
- private predAc(block:Int16Array,n:number,dir:number):void{
+ protected predAc(block:Int16Array,n:number,dir:number):void{
   const ac=this.acVal,perm=this.permutation,cur=this.cur!;
   const own=(this.acOffset+this.blockIndex[n]!)*16;
   if(this.acPred){
@@ -1000,7 +1001,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** mpeg4_decode_block without data partitioning or RVLC. */
- private decodeBlock(block:Int16Array,n:number,coded:boolean,intra:boolean,useIntraDcVlc:boolean):void{
+ protected decodeBlock(block:Int16Array,n:number,coded:boolean,intra:boolean,useIntraDcVlc:boolean):void{
   const gb=this.gb;
   let i:number,dcPredDir=0,pred=0,rl:Mpeg4RlTable,scan:Uint8Array,qmul:number,qadd:number;
   if(intra){
@@ -1095,7 +1096,7 @@ export class Mpeg4VideoDecoder {
  // ---------------------------------------------------------------------------------------------------- reconstruction
 
  /** ff_mpv_reconstruct_mb / mpv_reconstruct_mb_internal for FMT_H263 progressive frames. */
- private reconstructMb():void{
+ protected reconstructMb():void{
   const cur=this.cur!,mbXy=this.mbY*this.mbStride+this.mbX;
   cur.qscale[mbXy]=this.qscale;
   if(this.mbSkipped)this.mbSkipped=0;
@@ -1107,7 +1108,7 @@ export class Mpeg4VideoDecoder {
    const targets:Array<[Uint8Array,number,number]>=[[cur.y,destY,ls],[cur.y,destY+8,ls],[cur.y,destY+8*ls,ls],[cur.y,destY+8*ls+8,ls],[cur.u,destC,uls],[cur.v,destC,uls]];
    for(let i=0;i<6;i++){
     if(this.blockLastIndex[i]!<0)continue;
-    if(this.mpegQuant)this.unquantizeMpeg2Inter(blocks[i]!,i);
+    this.dequantizeInter(blocks[i]!,i);
     const [dest,off,stride]=targets[i]!;
     this.idctAdd(blocks[i]!,dest,off,stride);
    }
@@ -1121,15 +1122,20 @@ export class Mpeg4VideoDecoder {
    }
   }
  }
+ /**
+  * The dct_unquantize_inter of add_dequant_dct: MPEG quantisation only (mpeg4_decode_block scales H.263-quantised levels
+  * while parsing); ../h263/decoder.ts applies dct_unquantize_h263_inter here.
+  */
+ protected dequantizeInter(block:Int16Array,n:number):void{if(this.mpegQuant)this.unquantizeMpeg2Inter(block,n);}
  /** dct_unquantize_h263_intra_c (the NEON version stores the same int16 values). */
- private unquantizeH263Intra(block:Int16Array,n:number):void{
+ protected unquantizeH263Intra(block:Int16Array,n:number):void{
   const qscale=n<4?this.qscale:this.chromaQscale,qmul=qscale<<1,qadd=(qscale-1)|1;
   block[0]=block[0]!*(n<4?this.yDcScale:this.cDcScale);
   const nCoeffs=this.acPred?63:this.rasterEnd[this.blockLastIndex[n]!]!;
   for(let i=1;i<=nCoeffs;i++){const level=block[i]!;if(level)block[i]=level<0?level*qmul-qadd:level*qmul+qadd;}
  }
  /** dct_unquantize_mpeg2_intra_c, or the _bitexact variant with the mismatch parity under AV_CODEC_FLAG_BITEXACT. */
- private unquantizeMpeg2Intra(block:Int16Array,n:number):void{
+ protected unquantizeMpeg2Intra(block:Int16Array,n:number):void{
   const qscale=(n<4?this.qscale:this.chromaQscale)<<1,nCoeffs=this.blockLastIndex[n]!,scan=this.intraScantable,matrix=this.intraMatrix;
   block[0]=block[0]!*(n<4?this.yDcScale:this.cDcScale);
   let sum=-1+block[0]!;
@@ -1143,7 +1149,7 @@ export class Mpeg4VideoDecoder {
   if(this.bitexact)block[63]=block[63]!^(sum&1);
  }
  /** dct_unquantize_mpeg2_inter_c. */
- private unquantizeMpeg2Inter(block:Int16Array,n:number):void{
+ protected unquantizeMpeg2Inter(block:Int16Array,n:number):void{
   const qscale=(n<4?this.qscale:this.chromaQscale)<<1,nCoeffs=this.blockLastIndex[n]!,scan=this.intraScantable,matrix=this.interMatrix;
   let sum=-1;
   for(let i=0;i<=nCoeffs;i++){
@@ -1157,7 +1163,7 @@ export class Mpeg4VideoDecoder {
  }
 
  /** mpv_motion_internal for FMT_H263: 16x16 (mpeg_motion) and 8x8 (apply_8x8) half-pel prediction. mode: 0 put, 1 avg, 2 put_no_rnd. */
- private motion(cur:Picture,destY:number,destC:number,dir:number,ref:Picture,mode:0|1|2):void{
+ protected motion(cur:Mpeg4Picture,destY:number,destC:number,dir:number,ref:Mpeg4Picture,mode:0|1|2):void{
   const ls=this.mbWidth*16;
   if(this.mvType===MV_TYPE_16X16){
    const m=this.mv[dir]![0]!;
@@ -1173,7 +1179,7 @@ export class Mpeg4VideoDecoder {
   this.chroma4mvMotion(cur,destC,ref,mode,mx,my);
  }
  /** mpeg_motion_internal for a 16x16 H.263 vector. */
- private mpegMotion(cur:Picture,destY:number,destC:number,ref:Picture,mode:0|1|2,motionX:number,motionY:number):void{
+ protected mpegMotion(cur:Mpeg4Picture,destY:number,destC:number,ref:Mpeg4Picture,mode:0|1|2,motionX:number,motionY:number):void{
   const ls=this.mbWidth*16,uls=ls>>1;
   const dxy=((motionY&1)<<1)|(motionX&1);
   const srcX=this.mbX*16+(motionX>>1),srcY=this.mbY*16+(motionY>>1);
@@ -1191,7 +1197,7 @@ export class Mpeg4VideoDecoder {
   pixelOp(cur.v,destC,uls,vData,vOff,cStride,8,8,uvdxy,mode);
  }
  /** hpel_motion for one 8x8 luma block. */
- private hpelMotion(dest:Uint8Array,dOff:number,src:Uint8Array,srcX:number,srcY:number,mode:0|1|2,motionX:number,motionY:number):void{
+ protected hpelMotion(dest:Uint8Array,dOff:number,src:Uint8Array,srcX:number,srcY:number,mode:0|1|2,motionX:number,motionY:number):void{
   const ls=this.mbWidth*16;let dxy=0;
   srcX+=motionX>>1;srcY+=motionY>>1;
   srcX=Math.min(Math.max(srcX,-16),this.width);
@@ -1206,7 +1212,7 @@ export class Mpeg4VideoDecoder {
   pixelOp(dest,dOff,ls,data,off,stride,8,8,dxy,mode);
  }
  /** chroma_4mv_motion with ff_h263_round_chroma. */
- private chroma4mvMotion(cur:Picture,destC:number,ref:Picture,mode:0|1|2,mx:number,my:number):void{
+ protected chroma4mvMotion(cur:Mpeg4Picture,destC:number,ref:Mpeg4Picture,mode:0|1|2,mx:number,my:number):void{
   const uls=this.mbWidth*8;
   mx=h263RoundChroma(mx);my=h263RoundChroma(my);
   let dxy=((my&1)<<1)|(mx&1);

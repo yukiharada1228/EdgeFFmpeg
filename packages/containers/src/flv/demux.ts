@@ -22,7 +22,7 @@ const MAX_DEPTH=16;
 /** onMetaData keys amf_parse_object consumes without storing them in s->metadata (dump_full_metadata off). */
 const CONSUMED_KEYS=new Set(['duration','filesize','width','height','videodatarate','framerate','videocodecid','audiodatarate','audiosamplerate','audiosamplesize','stereo','audiocodecid','datastream']);
 
-export type FlvCodec='h264'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
+export type FlvCodec='h264'|'flv1'|'aac'|'mp3'|'pcm_s16le'|'pcm_u8'|'adpcm_swf';
 /** One AVStream as create_stream and the tag walk leave its codec parameters. */
 export interface FlvDemuxStream {
   readonly index:number;readonly kind:'video'|'audio';readonly codec:FlvCodec;
@@ -272,8 +272,13 @@ export function demuxFlv(bytes:Uint8Array,options:FlvDemuxOptions):FlvFile{
       const frameType=flags&0x70;
       if(frameType===0x50){advance();continue;}
       const codecId=flags&0x0f;
-      if(codecId!==7)unsupported(`FLV video codec id ${codecId} is not implemented (only H.264; flv1, VP6 and screen video are out of scope)`);
-      stream=streams.find(s=>s.kind==='video')??createStream('video','h264',null);
+      // flv_set_video_codec: FLV_CODECID_H263 (2) is AV_CODEC_ID_FLV1 (Sorenson Spark), FLV_CODECID_H264 (7) H.264.
+      if(codecId!==7&&codecId!==2)unsupported(`FLV video codec id ${codecId} is not implemented (only H.264 and Sorenson H.263; VP6, screen video and RealH263 are out of scope)`);
+      const codec:FlvCodec=codecId===2?'flv1':'h264';
+      stream=streams.find(s=>s.kind==='video');
+      // flv_same_video_codec: another codec id would be a codec change (a new stream or parameter side data).
+      if(stream&&stream.codec!==codec)unsupported('FLV video whose codec changes mid-stream is not implemented');
+      stream??=createStream('video',codec,null);
     }
     if(remaining<=0){advance();continue;}
     let cts=0n,hasCts=false,packetType=1;

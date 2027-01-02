@@ -17,8 +17,8 @@ import {parseFrameLimit} from '@edge-ffmpeg/cli';
 import {AV_ROUND_NEAR_INF,reduceBoundedRational,rescaleQRounding} from '@edge-ffmpeg/avutil';
 import type {MediaPacket,Rational} from '@edge-ffmpeg/avutil';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
-import {Mpeg4DecodeError,Mpeg4UnsupportedError,Mpeg4VideoDecoder,splitMpeg4Frames} from '@edge-ffmpeg/avcodec';
-import type {Mpeg4DecodedFrame,Mpeg4Idct,Mpeg4StreamInfo} from '@edge-ffmpeg/avcodec';
+import {H263VideoDecoder,Mpeg4DecodeError,Mpeg4UnsupportedError,Mpeg4VideoDecoder,splitMpeg4Frames} from '@edge-ffmpeg/avcodec';
+import type {H263DecoderCodec,Mpeg4DecodedFrame,Mpeg4Idct,Mpeg4StreamInfo} from '@edge-ffmpeg/avcodec';
 import {AviError,MatroskaDemuxError,Mp4Error,frameHashListing,isAviHead,openAviFile,openMatroskaFile,resolveHashAlgorithm} from '@edge-ffmpeg/containers';
 import type {AviVideoInfo,Mp4Input,Mp4PacketHeader,Mp4TrackInfo} from '@edge-ffmpeg/containers';
 import {assertOutputPolicy} from './output-policy.js';
@@ -90,9 +90,11 @@ function headerlessM4v(buf:Uint8Array):boolean{
 }
 
 /** One demuxed packet: its payload reader and the timestamps compute_pkt_fields gives it (stream time base). */
-interface Mpeg4Packet {readonly read:()=>Promise<Uint8Array>;readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint}
-interface Mpeg4Stream {
- readonly label:string;readonly packets:readonly Mpeg4Packet[];readonly timeBase:Rational;
+export interface Mpeg4Packet {readonly read:()=>Promise<Uint8Array>;readonly pts:bigint|null;readonly dts:bigint|null;readonly duration:bigint}
+export interface Mpeg4Stream {
+ readonly label:string;
+ /** The h263 or flv decoder (../../avcodec/src/h263/decoder.ts) instead of mpeg4 (ff_h263_decode_frame serves all three). */
+ readonly decoder?:H263DecoderCodec;readonly packets:readonly Mpeg4Packet[];readonly timeBase:Rational;
  /** AVFMT_NOTIMESTAMPS (the raw m4v demuxer): ffmpeg_dec.c drops every packet timestamp. */
  readonly tsUnreliable:boolean;
  /** The format start time (AV_TIME_BASE units) the demuxer ts_offset subtracts, or null. */
@@ -113,7 +115,7 @@ interface Mpeg4Stream {
 export interface Mpeg4VideoInputOptions {readonly pixelArithmetic:PixelArithmetic}
 
 /** A decoded-video output (rawvideo/framecrc/framemd5, or an undeclared .yuv name, with the default or rawvideo encoder). */
-function decodeOutput(command:ParsedCommand):boolean{
+export function decodeOutput(command:ParsedCommand):boolean{
  if(command.outputs.length!==1)return false;
  const output=command.outputs[0]!,format=declaredFormat(output.options)??(/\.yuv$/i.test(output.url)?'rawvideo':undefined);
  const codec=output.options.filter(option=>videoCodecOption(option.name)).at(-1)?.value??null;
@@ -162,7 +164,7 @@ export async function routeMpeg4Video(command:ParsedCommand,context:BackendConte
  return decodeStream(command,context,options,stream);
 }
 
-async function readHead(source:ReadHandle,length:number,context:BackendContext):Promise<Uint8Array>{
+export async function readHead(source:ReadHandle,length:number,context:BackendContext):Promise<Uint8Array>{
  const out=new Uint8Array(length);let filled=0;
  while(filled<length){
   context.signal.throwIfAborted();
@@ -405,8 +407,9 @@ function planDecode(command:ParsedCommand,stream:Mpeg4Stream):Plan{
  }
  for(const option of command.inputs[0]!.options){
   if(option.name==='-f'||option.name==='-idct'||threadOption(option.name))continue;
-  if(videoCodecOption(option.name)){if(option.value==='mpeg4')continue;unsupported(`The ${option.value} decoder is not implemented for ${stream.label} input (the native mpeg4 decoder is)`);}
-  if(decoderOverride(option.name))unsupported(`${option.name} on MPEG-4 input is not implemented (the default mpeg4 decoder settings are)`);
+  const decoderName=stream.decoder??'mpeg4';
+  if(videoCodecOption(option.name)){if(option.value===decoderName)continue;unsupported(`The ${option.value} decoder is not implemented for ${stream.label} input (the native ${decoderName} decoder is)`);}
+  if(decoderOverride(option.name))unsupported(`${option.name} on ${stream.label} input is not implemented (the default ${decoderName} decoder settings are)`);
   if(['-ss','-t','-to','-sseof','-itsoffset'].includes(option.name))unsupported(`${option.name} on ${stream.label} input is not implemented`);
   if(option.name==='-r'||option.name==='-framerate')unsupported(`${option.name} on ${stream.label} input is not implemented (the stream's own clock is)`);
   unsupported(`Unsupported ${stream.label} input option: ${option.name}`);
@@ -446,7 +449,7 @@ function planDecode(command:ParsedCommand,stream:Mpeg4Stream):Plan{
 class Mpeg4Failure extends ExecutionError {constructor(code:string,message:string,exitCode:number,readonly publishedOutputs:readonly string[]){super(code,message,{exitCode});}}
 function translate(error:unknown):unknown{
  if(error instanceof Mpeg4UnsupportedError)return new ExecutionError('unsupported-command',error.message);
- if(error instanceof Mpeg4DecodeError)return new ExecutionError('unsupported-command',`Damaged MPEG-4 video data (${error.message}): error concealment is not implemented`);
+ if(error instanceof Mpeg4DecodeError)return new ExecutionError('unsupported-command',`Damaged MPEG-4 Part 2 or H.263 video data (${error.message}): error concealment is not implemented`);
  if(error instanceof RangeError)return new ExecutionError('resource-budget',error.message);
  return error;
 }
@@ -464,14 +467,16 @@ function createPtsCorrection(){
  };
 }
 
-async function decodeStream(command:ParsedCommand,context:BackendContext,options:Mpeg4VideoInputOptions,stream:Mpeg4Stream):Promise<readonly string[]>{
+/** Decodes one MPEG-4 Part 2, H.263 or FLV1 stream to the rawvideo/framecrc/framemd5 output (two passes). */
+export async function decodeStream(command:ParsedCommand,context:BackendContext,options:Mpeg4VideoInputOptions,stream:Mpeg4Stream):Promise<readonly string[]>{
  const input=command.inputs[0]!,output=command.outputs[0]!;
  if(!output.url.startsWith('/')||output.url==='/'||output.url.replace(/\/{2,}/g,'/')===input.url.replace(/\/{2,}/g,'/'))unsupported(`${stream.label} input requires distinct absolute virtual input and output paths`);
  const plan=planDecode(command,stream);
  const [idct,autoIdct]=chooseIdct(command,options.pixelArithmetic);
  if(!stream.packets.length)unsupported(`${stream.label} input contains no packet`);
  const maxPixels=Math.max(1,Math.floor(context.budget.maxBufferBytes*2/3));
- const make=()=>new Mpeg4VideoDecoder({idct,autoIdct,codecTag:stream.codecTag,maxPixels,...(stream.extradata?{extradata:stream.extradata}:{})});
+ const h263=stream.decoder;
+ const make=():Mpeg4VideoDecoder=>h263?new H263VideoDecoder({codec:h263,idct,maxPixels}):new Mpeg4VideoDecoder({idct,autoIdct,codecTag:stream.codecTag,maxPixels,...(stream.extradata?{extradata:stream.extradata}:{})});
  const tb=stream.timeBase,offset=stream.startUs===null?0n:rescaleQRounding(-stream.startUs,US,tb,AV_ROUND_NEAR_INF);
  // compute_pkt_fields for AVI (no container pts): with the VOL's presentation delay, only B-VOP packets get pts = dts.
  // Pass 1: every packet is decoded once before any output exists, fixing the size, the refusals and the frame clock.
@@ -514,7 +519,7 @@ async function decodeStream(command:ParsedCommand,context:BackendContext,options
  if(decoder.skippedBFrames)unsupported(`${stream.label} with B-VOPs Native skips (no forward reference, or VOP times out of order) is not implemented`);
  if(!info||!decoded.length)unsupported(`${stream.label} input contains no decodable VOP`);
  const lowDelay=decoder.streamInfo!.lowDelay;
- if(stream.tsUnreliable){
+  if(stream.tsUnreliable&&!h263){
   // The raw m4v clock: consecutive VOP times, one tick of the VOL resolution each.
   const times=[...decoder.vopTimes].sort((a,b)=>a-b);
   for(let k=1;k<times.length;k++)if(times[k]!-times[k-1]!!==1)unsupported(`Raw MPEG-4 video whose VOP times are not consecutive ticks of the VOL time base is not implemented: Native's output clock then comes from avformat's frame rate guess`);

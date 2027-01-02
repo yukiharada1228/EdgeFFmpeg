@@ -227,7 +227,7 @@ it('refuses the encoder features, codecs and outputs that are not ported, before
  await refused([...src,...h263],'out.ts',/H\.263 video output is implemented for/);
  await refused([...src,...h263,'-f','framemd5'],'out.md5',/H\.263 video output is implemented for/);
  await refused([...src,'-c:v','h263p'],'out.mkv',/h263p encoder \(H\.263\+\) is not implemented/);
- await refused([...src,'-c:v','flv'],'out.flv',/flv encoder \(Sorenson H\.263\) is not implemented/);
+ await refused([...src,'-c:v','flv'],'out.mkv',/FLV1 \(Sorenson H\.263\) video output is implemented for the flv muxer/);
  await refused(['-f','rawvideo','-pixel_format','yuvj420p','-video_size','128x96','-i',raw('yuvj420p',128*96*3/2)],'out.h263',/full-range yuvj420p input/);
  const x86=new FFmpeg({filesystem,backend:createMediaBackend({pixelArithmetic:'x86_64'}),budget});
  const result=await x86.exec(['-y',...src,...h263,'/x86.h263']);
