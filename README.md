@@ -17,7 +17,10 @@ playlist and MPEG-TS segments, byte-exact with the Native reference. The scoped
 stream copies into MPEG-TS segments with flat/CSV/m3u8/ffconcat lists. [Fragmented MP4/MOV
 output](docs/contributing/mp4-fragmented.md) (`-movflags frag_keyframe`, `empty_moov`,
 `default_base_moof`, `-frag_duration`, ...) and the `ismv` muxer stream-copy
-H.264/MPEG-4/AAC byte-exact with the Native reference.
+H.264/MPEG-4/AAC byte-exact with the Native reference. The scoped [DASH
+muxer](docs/contributing/dash-muxer.md) stream-copies MP4 H.264/MPEG-4/AAC into a
+static MPD with fragmented MP4 init and media segments, byte-exact with the
+Native reference.
 
 An explicit [timed video backend](docs/contributing/timed-video-backend.md) adds
 bounded actor execution, crop/aspect handling, frame scale expressions and

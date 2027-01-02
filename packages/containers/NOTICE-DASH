@@ -1,0 +1,25 @@
+Scoped mp4 muxer of one DASH representation
+
+src/mp4/dash-fragment.ts follows libavformat/movenc.c as configured by
+libavformat/dashenc.c for mp4 segments (movflags +dash+delay_moov+skip_trailer
++frag_custom, no streaming, no global_sidx): mov_init's implicit flags
+(delay_moov implies empty_moov, dash implies fragment and default_base_moof,
+use_editlist 1), mov_write_single_packet, check_pkt, ff_mov_write_packet (the
+first dts of a new fragment from start_dts + track_duration and the dash
+first-pts rewrite, start_cts, end_pts, elst_end_pts, the skip-samples
+duration), get_cluster_duration, mov_flush_fragment with force (the delayed
+ftyp + empty moov, the estimated last duration), mov_write_moof_tag with
+mov_write_sidx_tags/mov_write_sidx_tag, mov_write_moof_tag_internal,
+mov_write_mfhd_tag, mov_write_traf_tag, mov_write_tfhd_tag,
+mov_write_tfdt_tag, mov_write_trun_tag, get_sample_flags and
+mov_finish_fragment, and dashenc.c write_styp. The fragment moov's edit list
+in src/mp4/mov-variant.ts follows mov_write_trak_tag (entry pretended 0 with
+empty_moov), mov_write_edts_tag and calc_elst_duration/get_pts_range.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+movenc.c: Copyright (c)2003 Thomas Raivio;(c)2004 Gildas Bazin;(c)2009 Baptiste
+Coudurier. dashenc.c: Copyright (c) 2014 Martin Storsjo; Copyright (c) 2018
+Akamai Technologies, Inc.
+LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete movenc.c muxer.

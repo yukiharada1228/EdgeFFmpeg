@@ -120,7 +120,7 @@ function esds(w:Writer,stream:MovVariantStream,trackId:number,clusters:readonly 
 }
 
 /**
- * A moov written by the fragmenting muxer (FF_MOV_FLAG_FRAGMENT): every track gets a trak (no edts: use_editlist is 0), the
+ * A moov written by the fragmenting muxer (FF_MOV_FLAG_FRAGMENT): every track gets a trak (no edts unless `edits` models use_editlist 1), the
  * clocks come from the fragment state (calc_pts_duration/track_duration of the samples written so far), and mvex follows the
  * traks. `empty` is FF_MOV_FLAG_EMPTY_MOOV (mvhd duration 0 and next_track_ID 2); `ism` is MODE_ISM (version 1 tkhd/mdhd and
  * all-ones durations for tracks without samples).
@@ -132,6 +132,11 @@ export interface MovFragmentMovie {
  readonly movieDuration:bigint;
  readonly nextTrackId:number;
  readonly tracks:readonly {readonly tkhdDuration:bigint;readonly mdhdDuration:bigint}[];
+ /**
+  * use_editlist 1 (delay_moov, as the dash muxer sets it): mov_write_edts_tag per track from the track's start_dts/start_cts
+  * when the moov is written. The fragmented elst duration is 0; `version` follows the pre-zero calc_elst_duration and the delay.
+  */
+ readonly edits?:readonly ({readonly delay:bigint;readonly startCt:bigint;readonly version:number}|null)[];
 }
 /** Returns the full moov for the planned samples written at `origin` onwards. */
 function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],options:MovVariantOptions,shift:bigint,fragment?:MovFragmentMovie):Uint8Array{
@@ -155,6 +160,13 @@ function movie(plan:readonly Mp4MuxTrack[],streams:readonly MovVariantStream[],o
    moov.box('trak',trak=>{
     const tv=ism||tkhdDuration>=2147483647n?1:0,tkhdValue=noSamples?(ism?allOnes:0n):tkhdDuration;
     trak.box('tkhd',b=>{b.u8(tv);b.u24(2|(timing.enabled?1:0));if(tv){b.u64(0n);b.u64(0n);}else{b.u32(0);b.u32(0);}b.u32(trackId);b.u32(0);if(tv)b.u64(tkhdValue);else b.u32(tkhdValue);b.u32(0);b.u32(0);b.u16(0);b.u16(timing.group);b.u16(kind==='audio'?0x100:0);b.u16(0);matrix(b);if(video||subtitle){b.u32(trackWidth1616(stream,mode));b.u32(stream.height>0xffff?0:BigInt(stream.height)*0x10000n);}else{b.u32(0);b.u32(0);}});
+    const edit=fragment?.edits?.[index];
+    if(edit){
+     // mov_write_edts_tag for fragmented output: the duration is written as 0 (the rest of the content).
+     const ev=edit.version,entry=(value:bigint)=>{if(ev)trak.u64(value);else trak.u32(value);};
+     const elstCount=edit.delay>0n?2:1,elstSize=24+elstCount*(ev?20:12);trak.u32(elstSize);trak.fourcc('edts');trak.u32(elstSize-8);trak.fourcc('elst');trak.u8(ev);trak.u24(0);trak.u32(elstCount);
+     if(edit.delay>0n){entry(edit.delay);entry(-1n);trak.u32(0x10000);}entry(0n);entry(edit.startCt);trak.u32(0x10000);
+    }
     if(!fragment){
      const ev=timing.editDuration<2147483647n&&timing.delay<2147483647n?0:1,entry=(value:bigint)=>{if(ev)trak.u64(value);else trak.u32(value);};
      const elstCount=timing.delay>0n?2:1,elstSize=24+elstCount*(ev?20:12);trak.u32(elstSize);trak.fourcc('edts');trak.u32(elstSize-8);trak.fourcc('elst');trak.u8(ev);trak.u24(0);trak.u32(elstCount);

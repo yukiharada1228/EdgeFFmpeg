@@ -105,8 +105,8 @@ function parseDurationOption(name: string, text: string): bigint {
   return value;
 }
 
-/** An AV_OPT_TYPE_INT, INT64 or FLAGS option of the hls muxer class (hlsenc.c options[]). */
-interface NumericHlsOption {
+/** An AV_OPT_TYPE_INT, INT64 or FLAGS option of a muxer class (hlsenc.c, dashenc.c options[]). */
+export interface NumericAvOption {
   readonly type: 'int' | 'int64' | 'flags';
   readonly defaultValue: number;
   readonly min: number;
@@ -116,7 +116,7 @@ interface NumericHlsOption {
   /** The AV_OPT_TYPE_CONST entries of the option's unit, in table order. */
   readonly constants: readonly (readonly [string, number])[];
 }
-const NUMERIC_HLS_OPTIONS = new Map<string, NumericHlsOption>([
+const NUMERIC_HLS_OPTIONS = new Map<string, NumericAvOption>([
   ['start_number', {type: 'int64', defaultValue: 0, min: 0, max: 2 ** 63, range: '0 - 9.22337e+18', constants: []}],
   ['hls_list_size', {type: 'int', defaultValue: 5, min: 0, max: 2147483647, range: '0 - 2.14748e+09', constants: []}],
   ['hls_allow_cache', {type: 'int', defaultValue: -1, min: -2147483648, max: 2147483647, range: '-2.14748e+09 - 2.14748e+09', constants: []}],
@@ -139,6 +139,11 @@ const printfFixed = (value: number): string => Number.isNaN(value) ? 'nan' : val
 export function parseHlsNumericOption(name: string, text: string, profile: ExpressionNumericProfile): bigint {
   const option = NUMERIC_HLS_OPTIONS.get(name);
   if (!option) throw new Error('Not a numeric hls option: ' + name);
+  return parseAvNumericOption(name, text, option, profile);
+}
+
+/** set_string_number + write_number for one numeric muxer AVOption (see parseHlsNumericOption). */
+export function parseAvNumericOption(name: string, text: string, option: NumericAvOption, profile: ExpressionNumericProfile): bigint {
   const names = [...option.constants.map(([constant]) => constant), 'default', 'max', 'min', 'none', 'all'];
   const values = Float64Array.from([...option.constants.map(([, value]) => value), option.defaultValue, option.max, option.min, 0, -1]);
   const evaluate = (term: string): number => {

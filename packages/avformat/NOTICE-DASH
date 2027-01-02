@@ -1,0 +1,46 @@
+Scoped DASH muxer (static VOD manifests with fragmented MP4 segments)
+
+src/dash-mux.ts follows libavformat/dashenc.c (dash_init, parse_adaptation_sets'
+default of one AdaptationSet per stream, init_segment_types, flush_dynbuf,
+flush_init_segment, write_styp, dash_write_packet, dash_flush, add_segment,
+find_index_range, dash_write_trailer, write_manifest, write_adaptation_set,
+output_segment_list, write_time, xmlescape) and libavformat/dash.c
+(dash_read_tmpl_id, ff_dash_fill_tmpl_params) with libavutil/avstring.c
+av_strireplace.
+dashenc.c: Copyright (c) 2014 Martin Storsjo; Copyright (c) 2018 Akamai
+Technologies, Inc. dash.c: Copyright (c) 2014 Martin Storsjo; Copyright (c)
+2018 Akamai Technologies, Inc.
+
+src/dash-copy.ts follows libavformat/codecstring.c (ff_make_codec_str for
+H.264, MPEG-4 Part 2 and AAC; Copyright (c) 2014 Martin Storsjo; Copyright (c)
+2018 Akamai Technologies, Inc.), the dashenc.c AVOption table with
+libavutil/opt.c (set_string_bool, set_string_number, write_number,
+av_opt_set_dict), libavformat/mux.c (ff_interleave_add_packet,
+interleave_compare_dts, ff_interleave_packet_per_dts, init_muxer's
+avoid_negative_ts choice) and fftools/ffmpeg_mux_init.c (streamcopy
+avg_frame_rate and sample_aspect_ratio), with libavformat/mov.c's
+avg_frame_rate from the stts totals and libavcodec/h264_parser.c's field
+order.
+
+The per-representation mp4 muxer is ../containers/src/mp4/dash-fragment.ts
+(see ../containers/NOTICE-DASH).
+
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+All of these files are part of FFmpeg, LGPL-2.1-or-later. See
+COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original sources and full notices remain in the pinned upstream submodule.
+
+This is a scoped TypeScript adaptation, not the complete dash muxer: MP4
+input stream copy of H.264, MPEG-4 Part 2 and AAC into one mp4 representation
+per stream and one AdaptationSet per stream, window_size 0, the dash MPD
+profile, frag_type none. Streaming and low-latency modes, live sliding
+windows, remove_at_exit, WebM segments, custom adaptation sets, HLS
+playlists, UTC timing, producer reference time, HTTP output, segment muxer
+format_options, the dvb_dash profile, encoding and inputs with a title are
+refused before any output is opened.
+
+Divergences from native: the intermediate (dynamic) manifests native writes
+while segments are produced are not reproduced; only the final static
+manifest is published, together with every init and media segment, when the
+job succeeds. Native leaves an empty init segment when dash_init fails after
+opening it; EdgeFFmpeg opens no output.

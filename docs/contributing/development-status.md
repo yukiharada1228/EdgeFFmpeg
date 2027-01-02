@@ -1612,6 +1612,20 @@ option and `mov_init` refusals are reproduced; `dash`/`cmaf`/`global_sidx`,
 `isml`, `ism_lookahead`, `delay_moov`, `hybrid_fragmented` and the encoder
 routes are refused. See [Fragmented MP4/MOV output](mp4-fragmented.md).
 
+## DASH muxer (static VOD)
+
+`-f dash` (or an `.mpd` output) stream-copies MP4 H.264, MPEG-4 Part 2 and AAC
+into a static MPD with one fragmented-MP4 representation per stream: the
+dashenc.c segmenting (`seg_duration`, templates with or without a timeline,
+segment lists, `single_file` byte ranges, name templates) and, per
+representation, the movenc.c `+dash+delay_moov+skip_trailer+frag_custom`
+context (delayed ftyp + empty moov with an edit list, styp + sidx + moof +
+mdat segments). The manifest and every segment are byte-exact with the pinned
+reference on 721 jobs (stored H.264/AAC fixtures, Native mpeg4/aac encoder
+outputs, the MP4 demux and H.264 MP4 corpora). Streaming, low-latency, live
+windows, WebM, HLS playlists, HTTP output and encoding are refused. See
+[DASH muxer](dash-muxer.md).
+
 The latest fully passing root report (v18, 2026-11-21T10:50:28.827Z) passed1004tests,
 448contracts and14gates with stable source/reference. It covers the MP4 mux/CLI
 integration. The subsequent selection/language integration requires a fresh full

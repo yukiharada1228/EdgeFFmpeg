@@ -58,6 +58,7 @@ import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,wantsMp4TextMux,executeMp4Copy,preflightMp4Copy,mp4CopyOutputMode} from './mp4-copy.js';
 import {wantsHlsMux,executeHlsCopy,preflightHlsCopy} from './hls-copy.js';
+import {wantsDashMux,executeDashCopy,preflightDashCopy} from './dash-copy.js';
 import {executeComplexVideo} from './complex-video.js';
 import {executeAudioSourceGraph,wantsAudioSourceGraph} from './audio-source-output.js';
 import {executeVideoSourceGraph,wantsVideoSourceGraph} from './video-source-output.js';
@@ -223,6 +224,9 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // interleaved by the dv muxer, owns its whole pipeline.
       if(wantsDvEncode(command))return executeDvEncode(command,context,numericProfile,pixelArithmetic);
       if(command.inputs.some(file=>['gif','gif_pipe'].includes(file.options.filter(option=>option.name==='-f').at(-1)?.value??'')))return createGifBackend(pixelArithmetic,numericProfile).execute(command,context);
+      // DASH output (or any dash-only muxer option) is refused or accepted before any input is opened; it precedes HLS,
+      // which shares the -method/-http_user_agent/-http_persistent option names.
+      if(wantsDashMux(command)){preflightDashCopy(command,context,numericProfile);return executeDashCopy(command,context,numericProfile);}
       // HLS output (or any HLS muxer option) is refused or accepted before any input is opened.
       if(wantsHlsMux(command)){preflightHlsCopy(command,context,numericProfile);return executeHlsCopy(command,context,numericProfile);}
       // Text subtitles (SRT/ASS inputs, srt/ass/framecrc/framemd5 outputs) own their whole pipeline; an undeclared input
