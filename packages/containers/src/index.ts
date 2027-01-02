@@ -80,3 +80,6 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+
+export {openAsf,probeAsf,AsfError,AsfPacketReader,asfCodecLongNames,asfAudioFrameDuration,asfBitsPerSample} from './asf/index.js';
+export type {AsfInput,AsfOpenOptions,AsfHeader,AsfStreamHeader,AsfRational,AsfRawPacket,AsfCodec,AsfAudioCodec,AsfVideoCodec,AsfErrorCode} from './asf/index.js';

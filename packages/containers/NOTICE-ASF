@@ -1,0 +1,19 @@
+Scoped ASF demuxer (the default `asf` demuxer; not asf_o)
+
+The header object walk, object readers, tag handling and data-packet state machine in src/asf/*.ts follow
+libavformat/asfdec_f.c (asf_probe, asf_read_header, asf_read_file_properties, asf_read_stream_properties,
+asf_read_ext_stream_properties, asf_read_content_desc, asf_read_ext_content_desc, asf_read_language_list,
+asf_read_metadata, get_tag, get_value, asf_get_packet, asf_read_frame_header, asf_parse_packet, asf_read_packet),
+libavformat/asf.c (ff_asf_metadata_conv), libavformat/asf_tags.c (GUIDs), libavformat/asf.h
+(ff_asf_filetime_to_avtime), libavformat/riffdec.c (ff_get_wav_header, parse_waveformatex, compute_bitrate,
+ff_wav_codec_get_id), libavformat/riff.c (the scoped ff_codec_bmp_tags/ff_codec_wav_tags rows),
+libavformat/utils.c (ff_get_pcm_codec_id, ff_dict_set_timestamp), libavformat/metadata.c (ff_metadata_conv),
+libavformat/avlanguage.c (ff_convert_lang_to and its ISO 639-1 table), libavformat/aviobuf.c (avio_r8/avio_read/
+avio_seek end-of-file behaviour, avio_get_str16le), libavutil/dict.c (av_dict_set), libavutil/common.h
+(GET_UTF16, PUT_UTF8) and libavcodec/utils.c (get_audio_frame_duration, av_get_bits_per_sample) and
+libavcodec/codec_desc.c (long names).
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+Copyright (c) 2000, 2001 Fabrice Bellard and the FFmpeg developers. LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete asf demuxer: see docs/contributing/asf-support.md.

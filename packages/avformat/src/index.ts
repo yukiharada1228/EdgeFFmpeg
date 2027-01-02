@@ -27,6 +27,8 @@ import {createBmpBackend} from './bmp-stream.js';
 import type {BmpOptions} from '@edge-ffmpeg/avcodec';
 import {wantsMp4Copy,executeMp4Copy,preflightMp4Copy} from './mp4-copy.js';
 import {executeComplexVideo} from './complex-video.js';
+import {executeAsfCopy,wantsAsfInput} from './asf/copy.js';
+import {probeAsf} from '@edge-ffmpeg/containers';
 import type {PixelArithmetic} from '@edge-ffmpeg/swscale';
 import type {ExpressionNumericProfile} from '@edge-ffmpeg/avutil';
 import {rejectNativeNumericOptions} from './native-numeric.js';
@@ -90,6 +92,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='png_pipe'))return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='qoi_pipe'))return createQoiBackend(pixelArithmetic,numericProfile,false,qoiConfiguration).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='pbm_pipe'))return createPbmBackend(pixelArithmetic,numericProfile).execute(command,context);
+      if(wantsAsfInput(command))return executeAsfCopy(command,context,undefined,numericProfile==='darwin-arm64');
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='bmp_pipe'))return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile).execute(command,context);
       if(command.inputs.some(file=>file.options.filter(option=>option.name==='-f').at(-1)?.value==='image2pipe')){
         let qoi=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='qoi'),png=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='png'),pbm=command.inputs.some(file=>file.options.filter(option=>pngCodecOption(option.name)).at(-1)?.value==='pbm');
@@ -126,6 +129,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeBmpInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createBmpBackend(bmpRleLineAlignment,pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'bmp_pipe'},...input.options]}]},context);}
+      if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeAsf(acceptedReader,Math.max(1,Math.min(16,context.budget.maxBufferBytes)),context.signal))return executeAsfCopy(command,context,acceptedReader,numericProfile==='darwin-arm64');
       if(flacInput){
         const codecs=command.outputs[0]?.options.filter(option=>/^-(c|codec)(?::(?:a(?::0)?|0))?$/.test(option.name)||option.name==='-acodec')??[];
         if(codecs.at(-1)?.value==='copy'){
@@ -460,3 +464,8 @@ export {createVideoEncoderSync} from './video-output/sync.js';
 export type {VideoSyncMode,SyncFrame,SyncRun} from './video-output/sync.js';
 export {videoEncoderSyncCheckpointBytes} from './video-output/sync-checkpoint.js';
 export type {VideoSyncPayloadCodec,VideoSyncCheckpointOptions,VideoSyncRestoreOptions} from './video-output/sync-checkpoint.js';
+
+export {probeAsfInput,asfProbeDecoderFields} from './asf/probe.js';
+export type {AsfProbeResult,AsfProbeValue} from './asf/probe.js';
+export {openAsfDemux} from './asf/demux.js';
+export type {AsfDemux,AsfDemuxStream,AsfDemuxPacket,AsfDemuxOptions,AsfFraction} from './asf/demux.js';
