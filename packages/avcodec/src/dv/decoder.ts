@@ -40,12 +40,19 @@ export interface DvDecodedFrame {
 }
 
 const TEX_VLC_BITS=16;
+/** dvdec.c TEX_VLC_BITS: the first-level table width of Native's two-level dv_rl_vlc. */
+const NATIVE_TEX_VLC_BITS=10;
 interface Vlc {readonly len:Uint8Array;readonly run:Uint8Array;readonly level:Int16Array}
 let vlcTable:Vlc|null=null;
 /**
  * dv_init_static: each (run, level) with a nonzero level becomes two codes one bit longer (+level, -level), the codes are
  * assigned in table order as ff_vlc_init_from_lengths does, and the stored run is run + 1. Indexed by the next 16 bits
  * (the longest code); the code is complete, so every index decodes.
+ *
+ * `len` is the number of bits dv_decode_ac consumes, not always the code length: Native's table has TEX_VLC_BITS = 10
+ * first-level bits and, for a second-level entry, uses vlc_len = TEX_VLC_BITS - len8, i.e. the longest code under that
+ * 10-bit prefix. The only prefix whose codes differ in length is 1111111000: the 15-bit level-0 escape
+ * (111111100000000, run 0) shares it with the 16-bit signed escapes, so it consumes 16 bits (also in the partial check).
  */
 export function dvRunLevelVlc():Vlc{
  if(vlcTable)return vlcTable;
@@ -63,6 +70,14 @@ export function dvRunLevelVlc():Vlc{
   code+=2**(32-l);
  }
  if(code!==2**32)throw new Error('DV VLC is not complete');
+ const subBits=TEX_VLC_BITS-NATIVE_TEX_VLC_BITS;
+ for(let prefix=0;prefix<1<<NATIVE_TEX_VLC_BITS;prefix++){
+  const from=prefix<<subBits,to=from+(1<<subBits);
+  let longest=0;
+  for(let i=from;i<to;i++)longest=Math.max(longest,len[i]!);
+  if(longest<=NATIVE_TEX_VLC_BITS)continue;
+  for(let i=from;i<to;i++)len[i]=longest;
+ }
  vlcTable={len,run,level};
  return vlcTable;
 }

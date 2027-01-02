@@ -143,6 +143,31 @@ it('reproduces the demuxer edge cases: a truncated last frame, a leading junk pr
  // A single frame, and frames extracted from the middle of the file.
  await md5(derived('edit-305.dv',dvFrameAt(data,120000,1)));
 },600000);
+it('decodes corrupted video payloads like Native, including the 15-bit level-0 escape that consumes 16 bits',async()=>{
+ const ntsc=clip(NTSC,'yuv411p','0.5',[],[SINE]),data=bytes(ntsc);
+ // Frame 2 alone with one byte of video DIF block 103 of sequence 5 changed: chroma block 4 of segment 863 then holds
+ // the level-0 escape 111111100000000, which dv_decode_ac's two-level table reads as 16 bits (the block's spill, the
+ // partial code and the concealment retry depend on it).
+ const frame=dvFrameAt(data,120000*2,1).slice();
+ expect(frame[69346]).toBe(173);
+ frame[69346]=1;
+ derived('edit-350.dv',frame);
+ await compare(['-i','edit-350.dv','-an','-f','framemd5'],'out.md5');
+ await compare(['-i','edit-350.dv','-an','-f','rawvideo'],'out.yuv',['-idct','simple']);
+ await compare(['-i','edit-350.dv','-an','-f','framemd5'],'out.md5',['-cpuflags','0']);
+ // Random bytes in the payload of video DIF blocks (section type 4) across the whole file, like tape dropouts.
+ const damaged=data.slice();
+ let seed=12345;
+ const next=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed;};
+ for(let hits=0;hits<1800;){
+  const block=next()%(damaged.length/80|0),at=block*80;
+  if(damaged[at]!>>5!==4)continue;
+  damaged[at+3+next()%77]=next()>>>24;hits++;
+ }
+ derived('edit-351.dv',damaged);
+ await md5('edit-351.dv');
+ await compare(['-i','edit-351.dv','-an','-f','rawvideo'],'out.yuv',['-idct','simple']);
+},600000);
 it('applies -frames limits across the video and audio streams like the sync queue',async()=>{
  const ntsc=clip(NTSC,'yuv411p','0.5',[],[SINE]),pal=clip(PAL,'yuv420p','0.5',[],[SINE]);
  for(const name of [ntsc,pal]){

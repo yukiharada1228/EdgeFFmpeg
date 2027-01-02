@@ -29,7 +29,7 @@ Capabilities, all three `partial`: `decoder.dvvideo`, `codec.dvvideo` (decoding 
 ## Decoder
 
 - Profiles: `ff_dv_frame_profile` runs on every packet, including the special cases: the APT bit for 4:1:1 PAL, dsf 0 frames with the PAL flag when the buffer is a whole PAL frame, the previous profile for frames of its size, and QuickTime 3's `0x3f`/`0xff` header. The codec-tag SL25 case cannot happen without a container. The frame must be at least the profile's frame size.
-- The run/level VLC follows `dv_init_static`. Each code with a nonzero level becomes two codes one bit longer (+level, -level). The codes are assigned in table order, like `ff_vlc_init_from_lengths`, and the stored run is run + 1, so the end-of-block code moves the position past 127. The code is complete. The port uses one 16-bit lookup, which decodes the same codes as the two-level table.
+- The run/level VLC follows `dv_init_static`. Each code with a nonzero level becomes two codes one bit longer (+level, -level). The codes are assigned in table order, like `ff_vlc_init_from_lengths`, and the stored run is run + 1, so the end-of-block code moves the position past 127. The code is complete. The port uses one 16-bit lookup, which decodes the same codes as the two-level table. The lookup stores the bits `dv_decode_ac` consumes, which is not always the code length. Native's table has `TEX_VLC_BITS` = 10 first-level bits, and for a second-level entry it uses `vlc_len = TEX_VLC_BITS - len8`, which is the longest code under that 10-bit prefix. Only one prefix, `1111111000`, holds codes of different lengths. The 15-bit level-0 escape `111111100000000` shares it with the 16-bit signed escapes, so it consumes 16 bits, both when it is decoded and in the partial-code check. Native's encoder never writes this code, but it appears in damaged DV.
 - `dv_decode_ac`: when the reader's end cuts a code, the remaining bits are kept as partial bits and put in front of the reader the block continues in. They are always a proper prefix of a code, so later codes never start inside them. Levels are dequantised with unsigned 32-bit arithmetic, `(level * factor + 8192) >> 14`, and stored as int16. Arithmetic and logical shifts give the same low 16 bits.
 - Each video segment (five macroblocks) is decoded in three passes:
   1. Each block reads its own area. Once a block is finished, its leftover bits are copied to the macroblock buffer.
@@ -97,6 +97,7 @@ Refused before any output:
 - `tests/unit/dv.test.ts`:
   - the tables and every `dv_profiles` field against the pinned sources
   - the run/level lookup against a canonical bit-string assignment of the code lengths: prefix-free, complete, EOB `0110`
+  - the consumed lengths against the longest code under each 10-bit prefix: only the level-0 escape differs (15 bits, consumes 16)
   - `ff_dv_frame_profile`'s special cases
   - an exact single cover of every picture by the work chunks' macroblocks, for every profile (and both 720p halves)
   - the 2-4-8 IDCT against a plain restatement over random blocks
@@ -116,6 +117,7 @@ Refused before any output:
   - `-idct simple`/`simpleneon`, `-cpuflags 0`, decoder threads
   - 44.1 and 32 kHz PAL audio; NTSC 44.1/32 kHz and 12-bit 32 kHz (two stereo pairs) set in the AAUX source pack; frames without an AAUX source pack (resynchronisation); 16:9 aspect flags
   - truncated last frames (the reused buffer), a junk prefix under `-f dv`, concealed segments (STA nibbles), a single frame
+  - corrupted video payloads: a single changed byte that puts the level-0 escape in a chroma block (framemd5, `-idct simple` rawvideo, `-cpuflags 0`), and 1800 seeded random bytes in video DIF blocks across a file
   - `-frames:v`, `-frames:a`, `-frames`, `-vframes`, and `-aframes -vn` across both streams; explicit `-c:v rawvideo -c:a pcm_s16le -pix_fmt`
   - refusals: filters, pixel format conversion, `-ss`, stream copy, the linux-x64 profile, `-flags`, a frame of another system mid-file; the 183 status of a header-less `-f dv` input
   - the Node CLI launcher

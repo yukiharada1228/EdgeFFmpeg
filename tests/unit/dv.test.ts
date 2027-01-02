@@ -63,9 +63,14 @@ describe('DV tables and profiles',()=>{
   expect(codes.find(entry=>entry.run===127)!.bits).toBe('0110');
   expect(codes[0]!.bits).toBe('000');
   const vlc=dvRunLevelVlc();
+  // dv_decode_ac consumes, for a code longer than TEX_VLC_BITS (10), the longest code length under its 10-bit prefix.
+  const consumed=(bits:string)=>bits.length<=10?bits.length:Math.max(...codes.filter(other=>other.bits.length>10&&other.bits.slice(0,10)===bits.slice(0,10)).map(other=>other.bits.length));
+  const differing=codes.filter(entry=>consumed(entry.bits)!==entry.bits.length);
+  expect(differing).toEqual([{bits:'111111100000000',run:0,level:0}]);
+  expect(consumed('111111100000000')).toBe(16);
   for(const entry of codes){
    const index=parseInt(entry.bits.padEnd(16,'0'),2),last=parseInt(entry.bits.padEnd(16,'1'),2);
-   for(const at of [index,last]){expect(vlc.len[at]).toBe(entry.bits.length);expect(vlc.run[at]).toBe(entry.run+1);expect(vlc.level[at]).toBe(entry.level);}
+   for(const at of [index,last]){expect(vlc.len[at]).toBe(consumed(entry.bits));expect(vlc.run[at]).toBe(entry.run+1);expect(vlc.level[at]).toBe(entry.level);}
   }
  });
  it('selects profiles like ff_dv_frame_profile, with the 4:1:1 PAL, dsf 0 PAL and QuickTime 3 special cases',()=>{
