@@ -1,0 +1,57 @@
+{
+ "generator": "afconvert -f caff -d <format> (macOS)",
+ "files": {
+  "apple-aac-stereo.caf": {
+   "bytes": 8593,
+   "sha256": "c86b464b709563b301a3e9303db6c6f6c7fabbb360a26416298e49bae14a793c"
+  },
+  "apple-aac-mono.caf": {
+   "bytes": 5249,
+   "sha256": "1cc56716a1d1055190ea0a1f547369101f36d1f5736dc3f5eb3fa6f74c10772f"
+  },
+  "apple-alac-s16-stereo.caf": {
+   "bytes": 21933,
+   "sha256": "138fba8238547aac950a2ea28a1028330093affef90e7e7ecd69d144003fa1bb"
+  },
+  "apple-alac-s24-51.caf": {
+   "bytes": 80469,
+   "sha256": "553a743706512eb4c67647337d34c1c084c3ada4ee044111aa22f3938a1fb205"
+  },
+  "apple-alac-s16-mono.caf": {
+   "bytes": 4913,
+   "sha256": "4b374afb416596c2e17f4508c091af5d6ef5b2cc425eb5f47c9798b434a0d6e4"
+  },
+  "apple-lei16-stereo.caf": {
+   "bytes": 48504,
+   "sha256": "5d795aeff0248e02cf12f550470dd5c858f5352f40bd0bbef90b3e08fc87dce6"
+  },
+  "apple-bei24-mono.caf": {
+   "bytes": 40327,
+   "sha256": "f49da0ca9c5f1edf7ae6043747cbe0f8b160252e01b73b66f253773047e25cd5"
+  },
+  "apple-bef32-stereo.caf": {
+   "bytes": 68712,
+   "sha256": "33712da3c7d9897a288f37bb7b5b1174157826c5ed79f53394d5ee7d2398d3f7"
+  },
+  "apple-lef64-mono.caf": {
+   "bytes": 26760,
+   "sha256": "75007e8142c4face893e65627b0ae4b4e8d8eca73421f7d634be24cba37f505b"
+  },
+  "apple-lei32-51.caf": {
+   "bytes": 144184,
+   "sha256": "645a619a71a938a855fcc25b9e783a0cd142339e7b0002a41417b7f9c1391069"
+  },
+  "apple-ulaw-mono.caf": {
+   "bytes": 6173,
+   "sha256": "0ae222080be9fcce60da677b3671eb33f2d6608fa95d70e3b0a2564af8215964"
+  },
+  "apple-alaw-stereo.caf": {
+   "bytes": 8250,
+   "sha256": "816f672651614028cc9959b89a0a878bda882dcb0c4efe01e12a685ea1ca5589"
+  },
+  "apple-ima4-stereo.caf": {
+   "bytes": 15928,
+   "sha256": "8860d33ae79a18ce7f6e67f9edfda153b67d08f7fede2ef47cb778714ff56a3a"
+  }
+ }
+}

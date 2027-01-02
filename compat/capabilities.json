@@ -19014,9 +19014,12 @@
       "id": "demuxer.caf",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/caf.test.ts",
+        "tests/unit/caf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -19025,7 +19028,8 @@
         "name": "caf",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Apple CAF demuxer (cafdec.c): read_probe (score 100) or -f caf; read_header's desc/chan/kuki/pakt/info/free and skipped chunks with Native's AVERROR_INVALIDDATA exits (183, 'desc chunk not present', 'Missing packet table...', 'invalid ALAC magic cookie', 'error reading packet table', negative pakt durations such as afconvert's ima4 files), the data size -1 streaming case, av_clipd sample rates, ff_mov_read_chan layouts (tags, bitmap, descriptions), info chunks as format tags with av_dict_set replacement order, pakt priming/remainder as skip samples side data, format IDs through ff_codec_get_id (exact, then the case-insensitive ff_toupper4 pass: 'ULAW', 'ALAC', 'AAC ' map like Native; 'LPCM' is pcm_s8), the esds AudioSpecificConfig through avpriv_mpeg4audio_get_config2 with the 0x2b7 sync extension (the SBR extension rate as time base, the AAC decoder's rate as the listed sample_rate), and read_packet errors after the header ending the packets with 'Error during demuxing' and exit 0 as in Native (-xerror refused). read_seek is ported for constant packets (the PCM backend's -ss) and variable packets (index), but the variable-packet index seek is unit-tested only: no product path reaches it (copy and the ALAC/AAC routes refuse -ss). PCM (s8/s16/s24/s32/f32/f64 BE+LE, alaw, mulaw) feeds the PCM backend (copy, decode, filters, -ss/-t/-frames, every PCM muxer); ALAC (new 24-byte and old frmaalac cookies) and AAC-LC (esds cookie) decode through their routes; ALAC and adpcm_ima_qt stream copy into caf; every codec lists through framecrc/framemd5 copy; ffprobe -show_format/-show_streams for PCM, ALAC, AAC and adpcm_ima_qt. Byte-exact against the pinned darwin-arm64 reference on Native- and afconvert-written files. Refused before any output: custom (non-native) PCM channel orders (including the port's and Native's own 7.1 and 7.1(wide-side) CAF files, chan tags 128/126, which Native reads back), FLAC/Opus/explicit HE-AAC cookies, decoding and ffprobe of sync-extension SBR cookies (the SBR decoder is not ported), mono SBR cookies, 'LPCM' (pcm_s8) with multi-byte packets, pcm_s64, short final packets, truncated chunks, decoding of codecs other than PCM/ALAC/AAC (tags unknown to both ff_codec_get_id passes exit 234 like Native), copy of streaming PCM with a short final packet into timed muxers, seeking and time selection on the ALAC/AAC routes. See docs/contributing/caf.md."
     },
     {
       "id": "demuxer.cavsvideo",
@@ -37402,9 +37406,12 @@
       "id": "muxer.caf",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/differential/caf.test.ts",
+        "tests/unit/caf.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -37413,7 +37420,8 @@
         "name": "caf",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Apple CAF muxer (cafenc.c) for a seekable output: desc (codec_flags, samples_per_packet, av_get_bits_per_sample), chan (ff_mov_write_chan tags or bitmap), the frmaalac kuki, the info chunk (fftools copy_meta and mux.c's encoder tag, removed under -bitexact), the data size the trailer patches and the pakt chunk (variable sizes, priming, remainder). Written byte-identical to Native for every PCM codec with a caf tag (PCM backend, any input it reads, filters and conversions), ALAC encoding of WAV input (-c:a alac, 1-8 channels, 16/24-bit, compression levels) and ALAC/adpcm_ima_qt stream copy from CAF. Refused before any output: AAC/Opus (Native's 'muxing codec currently unsupported', exit 176), codecs without a caf tag (exit 183 like Native), tagged codecs whose CAF framing is not ported (adpcm_ms, adpcm_ima_wav, mp2 and other stream copies), inputs with global metadata on the PCM backend. Outputs are VFS files, so the non-seekable (data size -1, no pakt) form is never written. See docs/contributing/caf.md."
     },
     {
       "id": "muxer.cavsvideo",

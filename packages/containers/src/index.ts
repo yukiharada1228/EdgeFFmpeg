@@ -179,3 +179,5 @@ export {apeProbeScore,openApeDemux,ApeContainerError,APE_MIN_VERSION,APE_MAX_VER
 export type {ApeFrame,ApeStreamInfo,ApeReadEnd,ApePacket,ApeDemux,ApeDemuxOptions} from './ape.js';
 export {muxFlacEncoded,parseFlacEncoderOptions,usesLevinson,flacChannelMaskTag} from './flac/encode-mux.js';
 export type {FlacEncoderSettings,FlacEncodeMuxOptions} from './flac/encode-mux.js';
+export {CAF_CODEC_TAGS,CafError,cafBitsPerSample,cafChanPayload,cafCodecFlags,cafCodecTag,cafHeader,cafLpcmCodec,cafMuxRefusal,cafPacketTable,cafPacketsOrThrow,cafPacketsUntilError,aacCookieParameters,cafCodecForTag,cafPcmHeader,cafProbeScore,cafSamplesPerPacket,detectCaf,muxCaf,openCafDemux,openCafPcm,supportsCafPcmCodec} from './caf.js';
+export type {CafDemux,CafDemuxOptions,CafLayout,CafMuxStream,CafPacket,CafPcmCodec,CafPcmInfo,CafReadEnd,CafStreamInfo} from './caf.js';

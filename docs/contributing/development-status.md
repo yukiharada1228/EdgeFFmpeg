@@ -162,8 +162,14 @@ the MOV-family writer, with `btrt`), mov (SoundDescription v1 with `wave`/`chan`
 framecrc/framemd5, byte-identical to the pinned reference for every compression level, prediction-order range 1..30
 (the LPC uses the darwin-arm64 lpc.c model of the FLAC encoder), frame length and rate tested; frames Native aborts on
 (put_bits buffer assertion) are refused. MP4/MOV (including QuickTime v1 `wave` entries) and Matroska `A_ALAC` decode to
-WAV/AIFF/AU/raw PCM/framecrc/framemd5, also for Apple-encoded fixtures. CAF, ALAC stream copy and conversions before the
-encoder are refused. See [ALAC](alac.md).
+WAV/AIFF/AU/raw PCM/framecrc/framemd5, also for Apple-encoded fixtures. ALAC stream copy outside CAF and conversions
+before the encoder are refused. See [ALAC](alac.md).
+
+Apple CAF input and output (`demuxer.caf`, `muxer.caf`) port cafdec.c, cafenc.c and caf.c: PCM CAF files go through the
+PCM backend (every PCM muxer, filters, seeks and limits; the caf muxer for every PCM codec with a caf tag), ALAC encodes
+into CAF and ALAC/AAC CAF files decode, ALAC and adpcm_ima_qt stream-copy into CAF, every codec lists through
+framecrc/framemd5 copy, and ffprobe reports CAF files, byte-identical to the pinned reference on Native- and
+afconvert-written files. See [CAF](caf.md).
 
 AAC-LC audio in MP4/MOV, Matroska (`A_AAC`) and raw ADTS input now decodes through a TypeScript port of the float
 `aac` decoder: AudioSpecificConfig and PCE output configuration with Native's channel remapping, section,

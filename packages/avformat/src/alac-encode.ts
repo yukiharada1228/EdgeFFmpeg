@@ -11,7 +11,7 @@ import type {ParsedCommand} from '@edge-ffmpeg/cli';
 import {compileExpression} from '@edge-ffmpeg/avutil';
 import type {ExpressionNumericProfile,MediaPacket} from '@edge-ffmpeg/avutil';
 import {AlacEncoder,AlacEncodeError,ALAC_CHANNEL_LAYOUTS,ALAC_COMPRESSION_DEFAULT,ALAC_DEFAULT_FRAME_SIZE,ALAC_DEFAULT_MAX_PREDICTION_ORDER,ALAC_DEFAULT_MIN_PREDICTION_ORDER,ALAC_MAX_LPC_ORDER} from '@edge-ffmpeg/avcodec';
-import {createMatroskaClock,frameCrcListing,frameHashListing,muxMatroska,muxMovVariant,openWav,WavError} from '@edge-ffmpeg/containers';
+import {createMatroskaClock,frameCrcListing,frameHashListing,muxCaf,muxMatroska,muxMovVariant,openWav,WavError} from '@edge-ffmpeg/containers';
 import type {MovVariantStream,MovWriterMode,Mp4MuxTrack,PacketListing} from '@edge-ffmpeg/containers';
 import {assertOutputPolicy} from './output-policy.js';
 import {openOutputGroup,OutputGroupError} from './output-group.js';
@@ -24,7 +24,7 @@ const INT_MIN=-2147483648,INT_MAX=2147483647;
 /** The ALAC bit rate left in AVCodecContext.bit_rate: the "ab" default of the audio encoding options (128000). */
 const ALAC_CODECPAR_BIT_RATE=128000n;
 
-type AlacOutputFormat='ipod'|'mp4'|'mov'|'matroska'|'framecrc'|'framemd5';
+type AlacOutputFormat='ipod'|'mp4'|'mov'|'matroska'|'framecrc'|'framemd5'|'caf';
 /** The single output asks for the alac encoder (the last audio codec option of the output). */
 export function alacEncodeRequested(command:ParsedCommand):boolean{
  if(command.outputs.length!==1)return false;
@@ -56,10 +56,9 @@ export function parseAlacIntOption(value:string,name:string,min:number,max:numbe
  */
 function resolveFormat(format:string|null,path:string):AlacOutputFormat|'untagged'{
  if(format!==null){
-  if(['ipod','mp4','mov','matroska','framecrc','framemd5'].includes(format))return format as AlacOutputFormat;
+  if(['ipod','mp4','mov','matroska','framecrc','framemd5','caf'].includes(format))return format as AlacOutputFormat;
   if(['3gp','3g2','psp'].includes(format))return 'untagged';
-  if(format==='caf')unsupported('CAF output is not implemented');
-  return unsupported(`ALAC output to the ${format} muxer is not implemented (mp4, mov, ipod, matroska, framecrc and framemd5 are)`);
+  return unsupported(`ALAC output to the ${format} muxer is not implemented (mp4, mov, ipod, matroska, caf, framecrc and framemd5 are)`);
  }
  const extension=/\.([^./]+)$/.exec(path)?.[1]?.toLowerCase()??'';
  if(['m4a','m4b','m4v'].includes(extension))return 'ipod';
@@ -67,8 +66,8 @@ function resolveFormat(format:string|null,path:string):AlacOutputFormat|'untagge
  if(extension==='mov')return 'mov';
  if(extension==='mkv')return 'matroska';
  if(['3gp','3g2','psp'].includes(extension))return 'untagged';
- if(extension==='caf')unsupported('CAF output is not implemented');
- return unsupported(`ALAC output for ${JSON.stringify(path)} is not implemented (use .m4a, .mp4, .mov or .mkv, or -f framecrc/framemd5)`);
+ if(extension==='caf')return 'caf';
+ return unsupported(`ALAC output for ${JSON.stringify(path)} is not implemented (use .m4a, .mp4, .mov, .mkv or .caf, or -f framecrc/framemd5)`);
 }
 
 interface AlacEncodeRequest {
@@ -225,7 +224,7 @@ export async function executeAlacEncode(command:ParsedCommand,context:BackendCon
  let plan:Mp4MuxTrack[]|null=null;
  const mov=format==='ipod'||format==='mp4'||format==='mov',sizes:number[]=[],durations:number[]=[];
  const maxSamples=Math.max(1,Math.floor(budget.maxResidentBytes/64));
- for await(const packet of encodePackets(source,request,signal)){if(!mov)continue;if(sizes.length>=maxSamples)throw new ExecutionError('resource-budget','ALAC sample table exceeds the resident budget');sizes.push(packet.data.length);durations.push(Number(packet.duration));}
+ for await(const packet of encodePackets(source,request,signal)){if(!mov&&format!=='caf')continue;if(sizes.length>=maxSamples)throw new ExecutionError('resource-budget','ALAC sample table exceeds the resident budget');sizes.push(packet.data.length);durations.push(Number(packet.duration));}
  if(mov){
   let position=44n,pts=0n;
   const samples=sizes.map((size,i)=>{const sample={size,position,pts,dts:pts,duration:durations[i]!,flags:1};position+=BigInt(size);pts+=BigInt(durations[i]!);return sample;});
@@ -238,6 +237,10 @@ export async function executeAlacEncode(command:ParsedCommand,context:BackendCon
   if(plan){
    const stream:MovVariantStream={codec:'alac',tag:'alac',extradata:encoder.extradata,bitRate:ALAC_CODECPAR_BIT_RATE,width:0,height:0,compressorName:new Uint8Array(0),channels:source.channels,sampleRate:source.sampleRate,frameSize:ALAC_DEFAULT_FRAME_SIZE,bitsPerRawSample:encoder.bitsPerSample};
    await muxMovVariant(writer,plan,[stream],packets,{mode:format as MovWriterMode,bitexact,maxMetadataBytes:Math.max(65536,Math.min(0x7fffffff,Math.floor(budget.maxResidentBytes/4))),maxPacketBytes:encoder.packetBytes(ALAC_DEFAULT_FRAME_SIZE),maxWriteBytes,signal});
+  }else if(format==='caf'){
+   // cafenc.c: desc (block_align 0, frames per packet 4096), chan for the encoder's native layout, the frmaalac kuki with
+   // the 36-byte cookie, the info chunk with mux.c's encoder tag, data, and the pakt chunk of packet sizes the trailer writes.
+   await muxCaf(writer,{codec:'alac',channels:source.channels,sampleRate:source.sampleRate,blockAlign:0,frameSize:ALAC_DEFAULT_FRAME_SIZE,layoutMask:BigInt(ALAC_CHANNEL_LAYOUTS[source.channels-1]!.mask),extradata:encoder.extradata,metadata:bitexact?[]:[['encoder','Lavf63.1.102']]},packets,{dataBytes:sizes.reduce((sum,size)=>sum+BigInt(size),0n),maxWriteBytes,maxTableEntries:maxSamples,signal});
   }else if(format==='matroska'){
    const clock=createMatroskaClock(1);
    const timed=async function*(){for await(const packet of packets)yield clock.packet(0,{pts:packet.pts,dts:packet.dts,duration:packet.duration,timeBase:packet.timeBase,keyframe:true,data:packet.data},'audio',false);};

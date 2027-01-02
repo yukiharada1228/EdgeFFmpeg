@@ -33,6 +33,8 @@ import type { ExpressionNumericProfile } from '@edge-ffmpeg/avutil';
 import { probeImage2 } from './image2.js';
 import { probeYuv4mpeg } from './yuv4mpeg.js';
 import { probeApe } from './ape.js';
+import { probeCaf } from './caf.js';
+import { cafProbeScore } from '@edge-ffmpeg/containers';
 import { apeProbeScore } from '@edge-ffmpeg/containers';
 import { yuv4mpegProbe } from '@edge-ffmpeg/containers';
 import type { ProbedFile } from './wav.js';
@@ -267,6 +269,7 @@ export class FFprobe {
     if (forced === 'ogg') return probeOgg(reader, 0);
     if (forced === 'yuv4mpegpipe') return probeYuv4mpeg(reader, 0);
     if (forced === 'ape') return probeApe(reader, 0);
+    if (forced === 'caf') return probeCaf(reader, 0);
     if (handle.size === 0n) throw new ProbeInvalidData(null);
     const head = await reader.read(0n, 2048);
     // The srt, ass, webvtt, microdvd and mpl2 probes return AVPROBE_SCORE_MAX on their text signatures, which no other
@@ -279,6 +282,8 @@ export class FFprobe {
     if (yuv4mpegProbe(head) === 100) return probeYuv4mpeg(reader, 100);
     // ape_probe: AVPROBE_SCORE_MAX for "MAC " with a supported file version, which no other reproduced probe matches;
     // the score 25 of other versions leaves the pick to probes that are not ported.
+    // read_probe of caf: AVPROBE_SCORE_MAX for 'caff', version 1 and a 32-byte desc chunk, which no other reproduced probe matches.
+    if (cafProbeScore(head) === 100) return probeCaf(reader, 100);
     const ape = apeProbeScore(head);
     if (ape === 100) return probeApe(reader, 100);
     if (ape > 0) throw new FFprobeRefusal('Monkey\'s Audio input with an unsupported file version (ape_probe score 25) is not supported by the ffprobe port');
