@@ -95,6 +95,7 @@ import {weaveOperatorDescriptor,doubleweaveOperator} from './weave.js';
 import {telecineOperator} from './telecine.js';
 import {fieldorderOperator} from './fieldorder.js';
 import {setparamsOperatorDescriptor,setfieldOperator} from './setparams.js';
+import {zoompanOperator} from './zoompan.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -203,6 +204,7 @@ export const videoOperators=Object.freeze([
  fieldorderOperator,
  setparamsOperatorDescriptor,
  setfieldOperator,
+ zoompanOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;

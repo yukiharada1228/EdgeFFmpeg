@@ -53,7 +53,7 @@ export type VideoRateOutput<F>=({readonly frame:F;readonly generated?:undefined;
 export interface VideoRateConverterOptions<F> {
  /** Payload bytes of a retained frame, added to stateBytes while held. */
  bytes?(frame:F):number;
- /** The pixel data of a pushed frame, for converters that read it (palettegen). */
+ /** The pixel data of a pushed frame, for converters that read it (palettegen, zoompan). */
  video?(frame:F):VideoFrameData;
  /** Called once for every frame the converter stops holding. */
  release?(frame:F):void;
@@ -70,6 +70,8 @@ export interface VideoRateConverterOptions<F> {
  readonly report?:VideoFilterReport;
  /** The negotiated output link shape and the frame allocation bound; converters that generate frames require them. */
  readonly geometry?:VideoShape;readonly maxFrameBytes?:number;
+ /** Pixel arithmetic profile and expression numeric profile of the execution, for converters that scale or evaluate. */
+ readonly arithmetic?:PixelArithmetic;readonly numericProfile?:ExpressionNumericProfile;
 }
 /** Per-instance converter of a rate operator. push takes a frame with its input-clock pts (null is AV_NOPTS_VALUE) and
  * yields the outputs lazily, pts in outputClock; end takes the input status timestamp, yields the remaining outputs and then

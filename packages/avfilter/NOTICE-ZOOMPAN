@@ -1,0 +1,29 @@
+zoompan video filter descriptor (src/video-ops/zoompan.ts), the zoom and pan
+converter (src/video-zoompan.ts), and the rate-role extensions it needs (an
+output size on rate operators in src/video-ops/registry.ts, frame data,
+pixel arithmetic and numeric profile options for rate converters in
+src/video-ops/descriptor.ts, src/activation/actors.ts and
+packages/avformat/src/actor-video/execute.ts, and the per-frame EINVAL
+diagnostic kept by packages/avformat/src/complex-video-failure.ts)
+
+Adapts FFmpeg libavfilter/vf_zoompan.c (var_names, zoompan_options, init,
+config_output, output_single_frame, activate, pix_fmts and uninit), av_clipd
+of libavutil/common.h, the AV_OPT_TYPE_STRING, IMAGE_SIZE and VIDEO_RATE
+rules of libavutil/opt.c (set_string_image_size, set_string_video_rate) and
+the option shorthand rules of libavfilter/avfilter.c ff_filter_opt_parse at
+pinned commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8. These upstream files
+carry the LGPL-2.1-or-later header. Copyright (c) 2013 Paul B Mahol and the
+FFmpeg developers. See LICENSES/LGPL-2.1-or-later.txt.
+
+The per-output-frame sws_scale of the chroma-aligned source region to the s
+size with SWS_BICUBIC reuses the fixed-default bicubic scaler of
+packages/swscale (see packages/swscale/NOTICE); the source region is passed
+as plane views offset by py[k] * linesize[k] + px[k], as upstream does. The
+expressions run on the shared libavutil/eval.c port of packages/avutil. The
+adaptation holds one input frame per instance and yields its nb_frames
+outputs lazily. Frames run only in the eight-bit planar layouts of the
+shared scaler (yuv420p, yuv422p, yuv444p, yuva420p, gbrp, gray); other
+negotiated formats, expression forms whose Native parse error is not
+reproduced, source regions below one pixel, the generic threads,
+thread_type and extra_hw_frames options, file-loaded option values, runtime
+commands and graphs with several inputs or outputs are refused.
