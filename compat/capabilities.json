@@ -8234,9 +8234,12 @@
       "id": "codec.tta",
       "kind": "codec",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/tta.test.ts",
+        "tests/differential/tta.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -8244,7 +8247,8 @@
       "reference": {
         "name": "tta",
         "flags": "DEAI.S"
-      }
+      },
+      "notes": "Scope, refusals and evidence in docs/contributing/tta.md. Dedicated TTA backend (packages/avcodec/src/tta, packages/containers/src/tta, packages/avformat/src/tta-*.ts), ported from the pinned 9.0.2 sources with exact C integer semantics. Routes: .tta to WAV/AIFF/AU/raw PCM/framecrc through the shared decoded-audio transform (input -ss via the backward index search, output -ss/-t/-to, -frames); WAV or raw PCM (pcm_u8, pcm_s16le/be, pcm_s24le/be, pcm_s32le/be) to .tta; TTA to TTA re-encode; TTA -c copy to TTA. Explicitly refused or not compared: password/encrypted streams (decode refused with Native's EINVAL message), more than eight channels, frame decode errors (Native drops the frame and continues), Matroska output (no Matroska muxer in the repository although Native accepts TTA in Matroska), framemd5 output and an ffprobe front end (not implemented). Native evidence: tests/differential/tta.test.ts compares with the pinned darwin-arm64 reference (ffmpeg sha256 1b86106f...) at test time: 201 byte-identical raw-PCM encodes plus 10 tiny-frame refusals, 8 WAV encodes, 332 decode outputs, 23 copy/odd-header/re-encode comparisons, 5 ffprobe packet/stream comparisons, 22 malformed-input status comparisons, 2 muxer codec statuses, 12 explicit refusals, 3 metadata-lifted outputs and 3 Node launcher runs; tests/unit/tta.test.ts checks the encoder against an independent BigInt restatement of ttaenc.c/put_bits.h on 168 combinations. Linux x86-64 (BUF_BITS 64) is modelled but not run against a Linux reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "codec.ttf",
@@ -16465,9 +16469,12 @@
       "id": "decoder.tta",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/tta.test.ts",
+        "tests/differential/tta.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -16475,7 +16482,8 @@
       "reference": {
         "name": "tta",
         "flags": "AF...D"
-      }
+      },
+      "notes": "Scope, refusals and evidence in docs/contributing/tta.md. Dedicated TTA backend (packages/avcodec/src/tta, packages/containers/src/tta, packages/avformat/src/tta-*.ts), ported from the pinned 9.0.2 sources with exact C integer semantics. Routes: .tta to WAV/AIFF/AU/raw PCM/framecrc through the shared decoded-audio transform (input -ss via the backward index search, output -ss/-t/-to, -frames); WAV or raw PCM (pcm_u8, pcm_s16le/be, pcm_s24le/be, pcm_s32le/be) to .tta; TTA to TTA re-encode; TTA -c copy to TTA. Decoder: tta_decode_init (Native messages and statuses: Invalid format/number of channels/unsupported sample format 183, missing password and sample_rate too large 234), tta_decode_frame with err_recognition 0 (frame CRC not checked, as Native), u8 (+0x80)/s16/s32 (<<8) output, header-driven short last frame, tta_channel_layouts with mono and five channels left unspecified (zero WAV mask, 'N channels'). Explicitly refused or not compared: -password/encrypted streams, >8 channels, damaged bitstreams (Native logs and drops the frame; Edge fails), truncated frames. Native evidence: tests/differential/tta.test.ts compares with the pinned darwin-arm64 reference (ffmpeg sha256 1b86106f...) at test time: 201 byte-identical raw-PCM encodes plus 10 tiny-frame refusals, 8 WAV encodes, 332 decode outputs, 23 copy/odd-header/re-encode comparisons, 5 ffprobe packet/stream comparisons, 22 malformed-input status comparisons, 2 muxer codec statuses, 12 explicit refusals, 3 metadata-lifted outputs and 3 Node launcher runs; tests/unit/tta.test.ts checks the encoder against an independent BigInt restatement of ttaenc.c/put_bits.h on 168 combinations. Linux x86-64 (BUF_BITS 64) is modelled but not run against a Linux reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "decoder.twinvq",
@@ -23326,9 +23334,12 @@
       "id": "demuxer.tta",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/tta.test.ts",
+        "tests/differential/tta.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -23337,7 +23348,8 @@
         "name": "tta",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Scope, refusals and evidence in docs/contributing/tta.md. Dedicated TTA backend (packages/avcodec/src/tta, packages/containers/src/tta, packages/avformat/src/tta-*.ts), ported from the pinned 9.0.2 sources with exact C integer semantics. Routes: .tta to WAV/AIFF/AU/raw PCM/framecrc through the shared decoded-audio transform (input -ss via the backward index search, output -ss/-t/-to, -frames); WAV or raw PCM (pcm_u8, pcm_s16le/be, pcm_s24le/be, pcm_s32le/be) to .tta; TTA to TTA re-encode; TTA -c copy to TTA. Demuxer: tta_probe, .tta extension fallback for TTA1 heads failing the probe (format 0/3, zero channels), header/seek-table CRC checks and nonsense samplerate/invalid number of samples (183), index entry sizes above 0x3FFFFFFF (234), packets with dts/pts from the index and frame_size/last_frame_size durations, tta_read_seek backward index search, ff_ape_parse_tag footer items and the ID3v1 presence check. Explicitly refused: ID3v2 prefixes, ID3v1 trailers and APE items other than encoder (unless -map_metadata -1 or a raw/framecrc output), APE binary items, negative input seeks, truncated frame data, non-seekable input. Native evidence: tests/differential/tta.test.ts compares with the pinned darwin-arm64 reference (ffmpeg sha256 1b86106f...) at test time: 201 byte-identical raw-PCM encodes plus 10 tiny-frame refusals, 8 WAV encodes, 332 decode outputs, 23 copy/odd-header/re-encode comparisons, 5 ffprobe packet/stream comparisons, 22 malformed-input status comparisons, 2 muxer codec statuses, 12 explicit refusals, 3 metadata-lifted outputs and 3 Node launcher runs; tests/unit/tta.test.ts checks the encoder against an independent BigInt restatement of ttaenc.c/put_bits.h on 168 combinations. Linux x86-64 (BUF_BITS 64) is modelled but not run against a Linux reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "demuxer.tty",
@@ -27220,9 +27232,12 @@
       "id": "encoder.tta",
       "kind": "encoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/tta.test.ts",
+        "tests/differential/tta.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -27230,7 +27245,8 @@
       "reference": {
         "name": "tta",
         "flags": "A....D"
-      }
+      },
+      "notes": "Scope, refusals and evidence in docs/contributing/tta.md. Dedicated TTA backend (packages/avcodec/src/tta, packages/containers/src/tta, packages/avformat/src/tta-*.ts), ported from the pinned 9.0.2 sources with exact C integer semantics. Routes: .tta to WAV/AIFF/AU/raw PCM/framecrc through the shared decoded-audio transform (input -ss via the backward index search, output -ss/-t/-to, -frames); WAV or raw PCM (pcm_u8, pcm_s16le/be, pcm_s24le/be, pcm_s32le/be) to .tta; TTA to TTA re-encode; TTA -c copy to TTA. Encoder: tta_encode_init (S32 coded as 24 bits), frame_size 256*rate/245 with a short last frame, exact int32/uint32 wrapping in the filter and Rice coder, and the little-endian PutBitContext with its nb_samples*2*channels*bps allocation, doubling restarts, dropped words and flush asserts (BUF_BITS 32 on the darwin-arm64 profile, 64 on linux-x64). Explicitly refused: one-sample frames whose CRC does not fit the allocation (u8 with 2/3/6 channels, s16 mono), where Native emits uninitialized packet bytes; float/s8/u16/u24/u32/alaw/mulaw/s64 input; -af/-ar/-ac/-ss/-t/-to on TTA output. Two bounded encode passes replace Native's in-memory packet queue. Native evidence: tests/differential/tta.test.ts compares with the pinned darwin-arm64 reference (ffmpeg sha256 1b86106f...) at test time: 201 byte-identical raw-PCM encodes plus 10 tiny-frame refusals, 8 WAV encodes, 332 decode outputs, 23 copy/odd-header/re-encode comparisons, 5 ffprobe packet/stream comparisons, 22 malformed-input status comparisons, 2 muxer codec statuses, 12 explicit refusals, 3 metadata-lifted outputs and 3 Node launcher runs; tests/unit/tta.test.ts checks the encoder against an independent BigInt restatement of ttaenc.c/put_bits.h on 168 combinations. Linux x86-64 (BUF_BITS 64) is modelled but not run against a Linux reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "encoder.ttml",
@@ -38725,9 +38741,12 @@
       "id": "muxer.tta",
       "kind": "muxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/tta.test.ts",
+        "tests/differential/tta.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -38736,7 +38755,8 @@
         "name": "tta",
         "kind": "muxer",
         "flags": "DE"
-      }
+      },
+      "notes": "Scope, refusals and evidence in docs/contributing/tta.md. Dedicated TTA backend (packages/avcodec/src/tta, packages/containers/src/tta, packages/avformat/src/tta-*.ts), ported from the pinned 9.0.2 sources with exact C integer semantics. Routes: .tta to WAV/AIFF/AU/raw PCM/framecrc through the shared decoded-audio transform (input -ss via the backward index search, output -ss/-t/-to, -frames); WAV or raw PCM (pcm_u8, pcm_s16le/be, pcm_s24le/be, pcm_s32le/be) to .tta; TTA to TTA re-encode; TTA -c copy to TTA. Muxer: tta_init (Sample rate too large 234, codec check 'tta muxer supports only codec tta for type audio' 234), header with format from extradata on copy, nb_samples and CRC, seek table and CRC, queued packets, 'Invalid frame durations', and ff_ape_write_tag of the encoder=Lavf63.1.102 entry unless -bitexact/-fflags +bitexact; stream copy takes bits_per_raw_sample from the opened decoder (0 when tta_decode_init fails, as Native). Explicitly refused: input tags other than encoder (unless -map_metadata -1), time options on copy, copy to non-TTA outputs and Matroska. Native leaves an empty output file on the codec refusal; Edge creates none. Native evidence: tests/differential/tta.test.ts compares with the pinned darwin-arm64 reference (ffmpeg sha256 1b86106f...) at test time: 201 byte-identical raw-PCM encodes plus 10 tiny-frame refusals, 8 WAV encodes, 332 decode outputs, 23 copy/odd-header/re-encode comparisons, 5 ffprobe packet/stream comparisons, 22 malformed-input status comparisons, 2 muxer codec statuses, 12 explicit refusals, 3 metadata-lifted outputs and 3 Node launcher runs; tests/unit/tta.test.ts checks the encoder against an independent BigInt restatement of ttaenc.c/put_bits.h on 168 combinations. Linux x86-64 (BUF_BITS 64) is modelled but not run against a Linux reference. No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "muxer.ttml",

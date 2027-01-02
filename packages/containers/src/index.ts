@@ -80,3 +80,8 @@ export {readFlacSeekTimestamp} from './flac/seek-timestamp.js';
 export type {FlacSeekTimestamp} from './flac/seek-timestamp.js';
 export {seekFlacTimestamp} from './flac/seek.js';
 export type {FlacSeekOptions} from './flac/seek.js';
+
+export {openTta,probeTta,hasTtaId3v2,ttaSeekFrame,TtaDemuxError} from './tta/demux.js';
+export type {TtaDemuxInfo,TtaDemuxInput,TtaDemuxOptions,TtaTagInfo,TtaApeItem} from './tta/demux.js';
+export {muxTta,planTtaMux,validateTtaMux,TtaMuxError} from './tta/mux.js';
+export type {TtaMuxParameters,TtaMuxFrame,TtaMuxOptions} from './tta/mux.js';

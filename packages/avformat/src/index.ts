@@ -1,3 +1,4 @@
+import {routeTta} from './tta-dispatch.js';
 import {probeImaWav,waitImaWavIo} from './ima-wav-probe.js';
 import {executeImaWavDecode} from './ima-wav-decode.js';
 import {probeBmpInput} from './bmp-probe.js';
@@ -122,6 +123,7 @@ export function createMediaBackend(options:MediaBackendOptions={}): ExecutionBac
       // Non-FLAC dispatch also consumes the same source accepted by the probe.
       const acceptedReader=probedReader;
       if(acceptedReader)context={...context,filesystem:{...probeFilesystem,openRead:url=>url===probeUrl?Promise.resolve(acceptedReader):probeFilesystem.openRead(url)}};
+      if(!flacInput){const routed=await routeTta(command,context,acceptedReader,numericProfile==='linux-x64'?64:32);if(routed)return routed;}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePngInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPngBackend(pixelArithmetic,numericProfile,pngConfiguration,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'png_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probeQoiInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createQoiBackend(pixelArithmetic,numericProfile,true,qoiConfiguration).execute({...command,inputs:[{...input,options:[{name:'-f',value:'qoi_pipe'},...input.options]}]},context);}
       if(!flacInput&&acceptedReader&&command.inputs.length===1&&!command.inputs[0]!.options.some(option=>option.name==='-f')&&await probePbmInput(acceptedReader,context.signal)){const input=command.inputs[0]!;return createPbmBackend(pixelArithmetic,numericProfile,true).execute({...command,inputs:[{...input,options:[{name:'-f',value:'pbm_pipe'},...input.options]}]},context);}

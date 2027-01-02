@@ -144,3 +144,9 @@ export {pngZlibHeaderRejected} from './png-zlib-header.js';
 
 export {decodeImaWavBlock,ImaWavError} from './ima-wav.js';
 export type {ImaWavFormat,ImaWavOptions,ImaWavDecodedBlock} from './ima-wav.js';
+
+export {parseTtaExtradata,decodeTtaFrame,ttaFrameBytes,TtaError} from './tta/decode.js';
+export type {TtaDecoderConfig,TtaDecodeOptions,TtaDecodedFrame,TtaSampleFormat} from './tta/decode.js';
+export {encodeTtaFrame,ttaEncoderParameters} from './tta/encode.js';
+export type {TtaEncoderConfig,TtaEncoderParameters,TtaEncodeOptions} from './tta/encode.js';
+export {ttaCrc32,ttaCrcUpdate} from './tta/data.js';

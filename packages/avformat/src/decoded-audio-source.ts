@@ -3,7 +3,7 @@ import type {ResourceContext} from '@edge-ffmpeg/core';
 export interface DecodedAudioMetadata {
  readonly channels:number;readonly sampleRate:number;readonly bitsPerSample:number;
  readonly totalSamples:bigint;readonly maxBlockSamples:number;readonly channelLayout:string;readonly channelMask:bigint;
- readonly sampleFormat:'s16'|'s32'|'s16p';readonly timeBase:Readonly<{num:bigint;den:bigint}>;
+ readonly sampleFormat:'u8'|'s16'|'s32'|'s16p';readonly timeBase:Readonly<{num:bigint;den:bigint}>;
  readonly inputSeekTarget?:bigint;readonly sourceStartUs?:bigint;
 }
 export interface DecodedAudioSourceOptions {
