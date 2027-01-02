@@ -11,3 +11,8 @@ export function parseVideoFilterToken(filter:LinearFilterToken):ParsedVideoStep 
  const op=videoOperator(filter.name);if(!op?.parse||!op.paths.includes('linear'))throw new VideoFilterParseError('Unsupported video filter');
  return op.parse(filter).configuration as ParsedVideoStep;
 }
+/** The pad counts of a linear filter token (several for extractplanes with several planes). */
+export function linearVideoFilterPads(filter:LinearFilterToken):{readonly inputs:number;readonly outputs:number}{
+ const op=videoOperator(filter.name);if(!op?.parse||!op.paths.includes('linear'))throw new VideoFilterParseError('Unsupported video filter');
+ const pads=op.parse(filter);return {inputs:pads.inputs,outputs:pads.outputs};
+}

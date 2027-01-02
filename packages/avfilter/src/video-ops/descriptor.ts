@@ -161,10 +161,21 @@ export interface VideoOperatorDescriptor<S extends VideoStep=VideoStep,T extends
   * (vf_overlay's overlay pad), in preference order; undefined shares formats() with pad 0 and the output. Every
   * negotiator reads it; jpegSiblings applies to it as well. */
  inputFormats?(step:S|T,pad:number):readonly string[]|undefined;
- /** Role frame: the output pad's own candidates when native query_formats gives it a separate list from the input
-  * (vf_extractplanes' gray output), in preference order; formats() then lists the input pad only. Every negotiator
-  * reads it, and validate receives the negotiated input format. */
+ /** Role frame or join: the output pad's own candidates when native query_formats gives it a separate list from the
+  * input (vf_alphaextract's gray output, vf_mergeplanes' format), in preference order; formats() then lists the input pads
+  * only. Every negotiator reads it, and validate receives the negotiated input format. */
  outputFormats?(step:S|T):readonly string[]|undefined;
+ /** Role frame: query_formats that reads the formats its input link's source offers and returns EAGAIN until they agree
+  * (vf_extractplanes): the output pads' list for those candidates (the source's list after every other link merged, then
+  * its intersection with formats()), or undefined while Native would return EAGAIN. It replaces outputFormats; every
+  * negotiator delays the node's links until it answers and reports Native's 'could not choose their formats' failure when
+  * it never does. */
+ dynamicOutputFormats?(step:S|T,candidates:readonly string[]):readonly string[]|undefined;
+ /** Role frame with several output pads (vf_extractplanes): the size of output pad pad; geometry gives pad 0. */
+ padGeometry?(step:S|T,inputs:readonly VideoShape[],pad:number):VideoSize;
+ /** Role frame with several output pads: output pad pad's frame from one input frame (pad 0 is frame's). Every executor
+  * runs it once per open output pad for each consumed frame. */
+ padFrame?(frame:VideoFrameData,step:S|T,pad:number,options:VideoFrameOptions):VideoFrameData;
  /** formats() leaves out the yuvj420p, yuvj422p and yuvj444p siblings that native lists beside the yuv420p,
   * yuv422p and yuv444p it names; every negotiator adds them back. Absent means formats() is the native list. */
  readonly jpegSiblings?:boolean;

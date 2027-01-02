@@ -63,6 +63,11 @@ for(const row of rows.split(',')){
 export const negotiableFormats:readonly string[]=Object.freeze([...table.keys()]);
 /** The pixdesc facts of every negotiable format in AVPixelFormat order: flags, nb_components and component depths. */
 export const negotiableDescriptors:readonly {readonly name:string;readonly flags:number;readonly components:number;readonly depths:readonly number[]}[]=Object.freeze([...table.values()].map(d=>Object.freeze({name:d.name,flags:d.flags,components:d.components,depths:d.depths})));
+/** The pixdesc facts of one negotiable format: flags, nb_components, log2_chroma_w/h, av_get_padded_bits_per_pixel and
+ * component depths; undefined for names outside the table. */
+export function negotiableDescriptor(format:string):{readonly name:string;readonly flags:number;readonly components:number;readonly log2ChromaW:number;readonly log2ChromaH:number;readonly paddedBits:number;readonly depths:readonly number[]}|undefined{
+ const d=table.get(format);return d&&Object.freeze({name:d.name,flags:d.flags,components:d.components,log2ChromaW:d.w,log2ChromaH:d.h,paddedBits:d.bits,depths:d.depths});
+}
 /** Formats with frame storage and swscale conversion here, in AVPixelFormat order. Any other negotiated format is refused before output. */
 export const negotiationOrder=['yuv420p','rgb24','bgr24','yuv422p','yuv444p','gray','nv12','nv21','argb','rgba','abgr','bgra','yuva420p','gbrp'] as const;
 /** vf_hflip rejects bitstreams and non-planar unequal chroma subsampling. */
@@ -86,9 +91,9 @@ export const packedFrameStorageFormat=(format:string)=>/^(rgb|bgr)(444|555|565)(
  * executable only between the operators of highDepthOperators; every other consumer refuses them at plan time. */
 export const highDepthFormats:readonly string[]=Object.freeze(['yuv420p10le','yuv422p10le','yuv444p10le','yuv420p16le','gray10le','gray16le','p010le']);
 export const highDepthFormat=(format:string)=>highDepthFormats.includes(format);
-/** Operators whose frames are sample-size agnostic (identity, reflection, crop), the unscaled converter of scale, and
- * colorspace, whose kernels read and write the ten-bit layouts. */
-export const highDepthOperators:ReadonlySet<string>=new Set(['null','copy','format','hflip','vflip','crop','scale','colorspace']);
+/** Operators whose frames are sample-size agnostic (identity, reflection, crop, plane extraction), the unscaled converter
+ * of scale, and colorspace, whose kernels read and write the ten-bit layouts. */
+export const highDepthOperators:ReadonlySet<string>=new Set(['null','copy','format','hflip','vflip','crop','scale','colorspace','extractplanes']);
 /** The packed 8-bit 4:2:2 layouts with frame storage and swscale conversion here. Like the high bit depth layouts they are
  * executable only between the operators of packedYuv422Operators; every other consumer refuses them at plan time. */
 export const packedYuv422Formats:readonly string[]=Object.freeze(['yuyv422','uyvy422','yvyu422']);

@@ -110,6 +110,21 @@ export function createFrameActors(description:string,options:{filterThreads?:num
    if(result.kind==='again'){scheduler.mark(index,100);return 0;}
    return 'not-ready';
   }
+  // vf_extractplanes.c activate: a consumed frame gives every output without a status its own pad frame; the input status
+  // reaches every output without one; any output wanting a frame requests the input (FF_FILTER_FORWARD_WANTED_ANY).
+  // Native's FF_FILTER_FORWARD_STATUS_BACK_ALL closes the input as soon as any output has a status. In the ffmpeg CLI only a
+  // filter closing its input sets one (a finished output's buffersink never does), and then Native stalls the remaining
+  // outputs; the filters that close their inputs (trim, select, ...) are chain-only here, so an output status here is a
+  // finished CLI output: it is skipped, and the input closes once every output is closed, as Native's CLI ends them.
+  if(op?.role==='frame'&&op.padFrame&&outputs.length>1){
+   if(outputs.every(output=>output.snapshot().statusIn)){input.closeDestination(outputs[0]!.snapshot().statusIn);return 0;}
+   const held=consume(input,index);if(held){try{const step=node.configuration,pixels={maxFrameBytes:settings.maxFrameBytes??settings.maxQueuedBytes,filterThreads,...(settings.arithmetic===undefined?{}:{arithmetic:settings.arithmetic})};
+    for(const [pad,output]of outputs.entries()){if(output.snapshot().statusIn)continue;const frame=op.padFrame(held.value.frame,step,pad,pixels);enqueue(output,{...held.value,frame},frame.pts?.value??null);}
+    scheduler.mark(index,300);
+   }finally{held.release();}return 0;}
+   const status=input.acknowledge();if(status.result){const edge=runtimeEdges.find(edge=>edge.to.node===index&&edge.to.pad===0)!;scheduler.mark(edge.from.node,200);for(const output of outputs)if(!output.snapshot().statusIn)output.setSourceStatus(status.status,status.pts??-(1n<<63n)+1n);if(status.status===EOF){scheduler.mark(index,200);return 0;}return status.status;}
+   if(outputs.some(output=>output.snapshot().wanted)){input.request();return 0;}return 'not-ready';
+  }
   if(op?.role==='identity'||op?.role==='frame'){
    const output=outputs[0]!;if(output.snapshot().statusIn===EOF){input.closeDestination(EOF);return 0;}
    const held=consume(input,index);if(held){try{let frame=held.value.frame;const step=node.configuration;

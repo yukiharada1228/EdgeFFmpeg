@@ -45,7 +45,8 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
    const prepared=preparedInputs[0]!;let output=prepared;
    // Identity, fanout and sink roles forward the prepared input; every other role has one branch.
    // Frame operators get the negotiated configuration (timedGeometry may complete it, as pad's config_input does).
-   const op=operators[index]!,step=op.role==='frame'||op.role==='rate'?plan.registration.find(entry=>entry.originalIndex===index)?.step as typeof node.configuration??node.configuration:node.configuration;if(op.role==='frame'||op.role==='resize')output=signal=>({async *[Symbol.asyncIterator](){const convert=converter(),instance=op.instance?.(step,geometry.inputs[0]!.timeBase);for await(const event of prepared(signal)){if(event.kind!=='frame'){yield event;continue;}let frame=event.frame;if(op.role==='resize')frame=convert(frame,geometry.outputs[0]!);else if(instance)frame=instance.frame(frame,pixels);else if(!op.bypass?.(step,frame.width,frame.height))frame=op.frame!(frame,step,pixels);yield {...event,frame};}}});
+   const op=operators[index]!,step=op.role==='frame'||op.role==='rate'?plan.registration.find(entry=>entry.originalIndex===index)?.step as typeof node.configuration??node.configuration:node.configuration;// A frame operator with several output pads (extractplanes) spools its prepared input; each pad maps the spooled events.
+   const perPad=op.role==='frame'&&!!op.padFrame&&node.outputs>1;if(!perPad&&(op.role==='frame'||op.role==='resize'))output=signal=>({async *[Symbol.asyncIterator](){const convert=converter(),instance=op.instance?.(step,geometry.inputs[0]!.timeBase);for await(const event of prepared(signal)){if(event.kind!=='frame'){yield event;continue;}let frame=event.frame;if(op.role==='resize')frame=convert(frame,geometry.outputs[0]!);else if(instance)frame=instance.frame(frame,pixels);else if(!op.bypass?.(step,frame.width,frame.height))frame=op.frame!(frame,step,pixels);yield {...event,frame};}}});
    if(op.role==='join'&&op.frameSyncLayout){
     // Framesync joins (psnr, ssim): the framesync.c port over the prepared inputs and one stateful instance per node;
     // the output is spooled, so the node runs once per execution.
@@ -100,7 +101,7 @@ export async function createTimedGraphExecution(plan:Plan,sources:readonly Facto
     }}finally{try{converter.dispose();}finally{if(!done)await iterator.return?.();}}}});}
    if(!node.outputs){drains.push(output);continue;}
    const spool=createSharedSpool(signal=>output(signal),stores(index),{readers:node.outputs,maxEvents:options.maxEvents,terminal:event=>event.kind==='end',signal:controller.signal});spools.push(spool);ledger.register('spool:'+index,spool.closed.then(result=>({...result,status:result.status==='closed'?'eof' as const:'error' as const})));
-   for(let pad=0;pad<node.outputs;pad++)opens.set(`${index}:${pad}`,()=>spool.open(pad));
+   for(let pad=0;pad<node.outputs;pad++)opens.set(`${index}:${pad}`,perPad?()=>({async *[Symbol.asyncIterator](){for await(const event of spool.open(pad)){if(event.kind!=='frame'){yield event;continue;}yield {...event,frame:op.padFrame!(event.frame,step,pad,pixels)};}}}):()=>spool.open(pad));
   }
  }catch(error){ledger.observe('executor','primary',error);if(!controller.signal.aborted)controller.abort(error);await cleanup();await ledger.settle();try{await options.diagnostics?.(ledger.snapshot());}catch(diagnostic){ledger.observe('diagnostics','primary',diagnostic);}ledger.assertSuccess();throw error;}
  let finishing:Promise<void>|undefined,draining:Promise<void>|undefined;const active=new Set<AsyncIterator<TimedVideoOutputEvent>>();

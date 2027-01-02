@@ -1,0 +1,17 @@
+Scoped mergeplanes video filter
+
+The option table, init, query_formats, config_output and process_frame in
+src/video-ops/mergeplanes.ts follow libavfilter/vf_mergeplanes.c
+(MergePlanesContext, mergeplanes_options), with the ff_framesync_init and
+ff_framesync_configure defaults of libavfilter/framesync.c (Nicolas George,
+2013) and set_string_fmt of libavutil/opt.c.
+Fixed FFmpeg commit:946fcce07b6dcd0331c8cc609192aeff5e1924f8
+vf_mergeplanes.c was written by Paul B Mahol (2013). LGPL-2.1-or-later.
+See COPYING.LGPLv2.1 and ../../LICENSES/LGPL-2.1-or-later.txt.
+The original source and full notices remain in the pinned upstream submodule.
+This is a scoped TypeScript adaptation, not the complete mergeplanes filter:
+outputs and inputs run in the eight-bit planar layouts with frame storage
+here (yuv420p, yuv422p, yuv444p, yuva420p, gbrp, gray); other negotiated
+formats (the default yuva444p among them), the semi-planar outputs whose
+chroma rows native leaves partly uninitialized, numeric or none format
+values, the timeline and runtime commands are refused before output.

@@ -97,6 +97,8 @@ import {telecineOperator} from './telecine.js';
 import {fieldorderOperator} from './fieldorder.js';
 import {setparamsOperatorDescriptor,setfieldOperator} from './setparams.js';
 import {zoompanOperator} from './zoompan.js';
+import {extractplanesOperator} from './extractplanes.js';
+import {mergeplanesOperator} from './mergeplanes.js';
 // One import above and one entry below per operator, each entry ending with a comma, so parallel
 // additions never touch the same line. Order is irrelevant: lookups are by name.
 export const videoOperators=Object.freeze([
@@ -207,6 +209,8 @@ export const videoOperators=Object.freeze([
  setparamsOperatorDescriptor,
  setfieldOperator,
  zoompanOperator,
+ extractplanesOperator,
+ mergeplanesOperator,
 ] as const);
 type Operator=typeof videoOperators[number];
 type Steps=Operator extends infer O?O extends VideoOperatorDescriptor<infer S,infer T>?{readonly scoped:S;readonly timed:T}:never:never;
@@ -216,7 +220,7 @@ export type StaticVideoStep=Steps['scoped'];
 export type TimedVideoStep=Steps['timed'];
 export type VideoOperatorName=Operator['name'];
 /** Runtime pseudo nodes of the timed planner ('source', 'sink'; '#ptsfloor' cannot match the name pattern); never operator names. */
-const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate','transition'],sized:readonly VideoOperatorRole[]=['resize','frame','join','rate','transition'],frameMembers=['bypass','frame','stageFields','actorFrame','instance','outputFormats'] as const;
+const reserved=new Set(['source','sink']),roles:readonly VideoOperatorRole[]=['identity','fanout','sink','resize','frame','join','retime','select','rate','transition'],sized:readonly VideoOperatorRole[]=['resize','frame','join','rate','transition'],frameMembers=['bypass','frame','stageFields','actorFrame','instance','dynamicOutputFormats','padGeometry','padFrame'] as const;
 const roleRules:Readonly<Record<VideoOperatorRole,readonly VideoExecutionPath[]>>={identity:videoExecutionPaths,fanout:['graph','stream','actor','timed'],sink:['graph','stream','actor','timed'],resize:videoExecutionPaths,frame:videoExecutionPaths,join:['graph','stream','actor','timed'],retime:['actor','timed'],select:['actor','timed'],rate:['actor','timed'],transition:['actor','timed']};
 /** Every flag must have the members its role needs on that path; failures name the descriptor. */
 export function validateVideoOperator(op:VideoOperatorDescriptor):void{
@@ -240,6 +244,10 @@ export function validateVideoOperator(op:VideoOperatorDescriptor):void{
  // Members outside their role would run on some paths and not others.
  if((op.geometry||op.timedGeometry)&&!sized.includes(op.role))invalid(`role ${op.role} keeps its input geometry`);
  for(const member of frameMembers)if(op[member]&&op.role!=='frame')invalid(`${member} needs role frame`);
+ if(op.outputFormats&&op.role!=='frame'&&op.role!=='join')invalid('outputFormats needs role frame or join');
+ if(op.dynamicOutputFormats&&op.outputFormats)invalid('dynamicOutputFormats replaces outputFormats');
+ // Several output pads read per-pad sizes and frames; the scoped linear path runs pad 0 only.
+ if((op.padGeometry===undefined)!==(op.padFrame===undefined)||op.padFrame&&(!op.frame||!op.geometry||op.instance||op.actorFrame||op.bypass))invalid('padGeometry and padFrame need each other, frame and geometry, and no instance, actorFrame or bypass');
  // Rate operators may refuse a negotiated format they cannot generate frames in (tpad add mode), transitions a format a
  // kernel cannot reproduce (xfade fadegrays outside GBRP).
  if(op.validate&&op.role!=='frame'&&op.role!=='rate'&&op.role!=='transition')invalid('validate needs role frame or rate');

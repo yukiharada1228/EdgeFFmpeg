@@ -4,6 +4,7 @@ import {requireVideoPath} from './video-ops/registry.js';
 import type {StaticVideoStep} from './video-ops/registry.js';
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,negotiableFormat,frameStorageFormat,highDepthFormat,highDepthOperators,packedYuv422Format,packedYuv422Operators,requireExecutableFormat,declaredFormats,storageFormat,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
+import {VideoFilterInitError} from './video-ops/descriptor.js';
 /** Bounded linear negotiation over every native format; picks without storage here are refused. */
 export type NegotiationStep=StaticVideoStep;
 /** Resize and frame operators in path order; identity operators only constrain formats. */
@@ -20,15 +21,20 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
   if(formats&&(!formats.length||formats.some(format=>!supported(format))||new Set(formats).size!==formats.length))throw new Error('Invalid video format candidates');
   const resize=op.role==='resize',input=group(declaredFormats(formats,op.jpegSiblings,resize?scaleInputFormats:order)),own=op.outputFormats?.(step);
   if(own&&(!own.length||own.some(format=>!supported(format))||new Set(own).size!==own.length))throw new Error('Invalid video format candidates');
-  return {step,input,output:resize?group(scaleOutputFormats):own?group(own):input,previous:null,next:null};
+  // A dynamic output list (vf_extractplanes) is a placeholder until the node answers its query below.
+  return {step,input,output:op.dynamicOutputFormats?group([]):resize?group(scaleOutputFormats):own?group(own):input,previous:null,next:null};
  });
  const start:Node={step:null,input:null,output:group([source]),previous:null,next:null},end:Node={step:null,input:group(target?[target]:order),output:null,previous:null,next:null},path=[start,...nodes,end];
  for(let i=1;i<path.length;i++){path[i]!.previous=path[i-1]!;path[i-1]!.next=path[i]!;}
  const registrationIndices=registrationOrder??nodes.map((_,index)=>index);if(registrationIndices.length!==nodes.length||new Set(registrationIndices).size!==nodes.length||registrationIndices.some(index=>!Number.isInteger(index)||index<0||index>=nodes.length))throw new Error('Invalid filter registration order');
  const registration=[...registrationIndices.map(index=>nodes[index]!),start,end];let inserted=0;
+ // Nodes with a dynamic output list (avfiltergraph.c query_formats rounds): 'pending' nodes keep their input and output links
+ // unmerged until they answer; after an EAGAIN their input link merges ('merging') and they are asked again.
+ const waiting=new Map<Node,'pending'|'merging'>(nodes.filter(node=>requireVideoPath(node.step!.name,'linear').dynamicOutputFormats).map(node=>[node,'pending']));
+ for(;;){
  for(;;){let retry=false;
   for(const node of registration){
-   if(!node.input||merge(node.previous!.output!,node.input))continue;
+   if(!node.input||waiting.has(node.previous!)||waiting.get(node)==='pending'||merge(node.previous!.output!,node.input))continue;
    if(disableAutoConvert)throw new Error('Automatic video conversion is disabled');
    if(++inserted>steps.length+1)throw new Error('Video format negotiation did not converge');
    const automatic:Node={step:{name:'scale',width:null,height:null},input:group(scaleInputFormats),output:group(scaleOutputFormats),previous:node.previous,next:node};
@@ -37,6 +43,16 @@ export function negotiateVideoFormats(source:string,steps:readonly NegotiationSt
    retry=true;break;
   }
   if(!retry)break;
+ }
+ if(!waiting.size)break;
+ let progressed=false;
+ for(const node of registration){const state=waiting.get(node);if(!state||waiting.has(node.previous!))continue;
+  const list=requireVideoPath(node.step!.name,'linear').dynamicOutputFormats!(node.step!,[...root(state==='pending'?node.previous!.output!:node.input!).values]);
+  if(list){if(!list.length||list.some(format=>!supported(format))||new Set(list).size!==list.length)throw new Error('Invalid video format candidates');node.output=group(list);waiting.delete(node);progressed=true;}
+  else if(state==='pending'){waiting.set(node,'merging');progressed=true;}
+ }
+ if(!progressed){const names=registration.filter(node=>waiting.has(node)).map(node=>{const index=nodes.indexOf(node),graph=(node.step as {readonly graph?:{readonly instanceName?:string}}).graph;return graph?.instanceName!==undefined?`${node.step!.name}@${graph.instanceName}`:`Parsed_${node.step!.name}_${registrationIndices.indexOf(index)}`;});
+  throw new VideoFilterInitError(`The following filters could not choose their formats: ${names.join(', ')}\nConsider inserting the (a)format filter near their input or output.`,251);}
  }
  // Propagate singleton inputs before scoring the remaining candidate sets.
  for(let changed=true;changed;){changed=false;for(const node of registration){

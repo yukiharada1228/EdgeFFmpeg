@@ -29536,7 +29536,7 @@
         "name": "alphaextract",
         "flags": ".."
       },
-      "notes": "alphaextract: extracts the alpha channel as a gray frame (AVCOL_RANGE_JPEG). formats() is the vf_extractplanes input list (EIGHTBIT, HIGHDEPTH(LE), FLOAT(LE)) and outputFormats() gray (out8_pixfmts) through a new frame-role descriptor member read by all three negotiators; inputs run in yuva420p, rgba, bgra, argb and abgr (packed byte at rgba_map[A] or plane 3). ya8 is refused at plan time before output on every path: native keeps map[0] = 3 for this non-RGB packed format and reads src[x*2+3] (the next pixel's alpha, and past the row end for the last column, a value that depends on the upstream buffer layout). A negotiated input without alpha fails like native with Requested planes not available. (EINVAL) before output; the 9..16-bit and float inputs (gray9..grayf32 outputs) are refused. No private class: options fail like native (No option name near / Option not found exit 8 / Timeline not supported exit 176); runtime commands are refused. extractplanes is not implemented. Native crashes on an nv12 source behind vflip (refused here with the EINVAL message). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
+      "notes": "alphaextract: extracts the alpha channel as a gray frame (AVCOL_RANGE_JPEG). formats() is the vf_extractplanes input list (EIGHTBIT, HIGHDEPTH(LE), FLOAT(LE)) and outputFormats() gray (out8_pixfmts) through a new frame-role descriptor member read by all three negotiators; inputs run in yuva420p, rgba, bgra, argb and abgr (packed byte at rgba_map[A] or plane 3). ya8 is refused at plan time before output on every path: native keeps map[0] = 3 for this non-RGB packed format and reads src[x*2+3] (the next pixel's alpha, and past the row end for the last column, a value that depends on the upstream buffer layout). A negotiated input without alpha fails like native with Requested planes not available. (EINVAL) before output; the 9..16-bit and float inputs (gray9..grayf32 outputs) are refused. No private class: options fail like native (No option name near / Option not found exit 8 / Timeline not supported exit 176); runtime commands are refused. extractplanes is a separate capability (filter.extractplanes). Native crashes on an nv12 source behind vflip (refused here with the EINVAL message). Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.alphamerge",
@@ -32280,9 +32280,12 @@
       "id": "filter.extractplanes",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-extractplanes-mergeplanes.test.ts",
+        "tests/differential/video-extractplanes-mergeplanes.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -32290,7 +32293,8 @@
       "reference": {
         "name": "extractplanes",
         "flags": ".."
-      }
+      },
+      "notes": "extractplanes: one gray output pad per selected plane (planes AV_OPT_TYPE_FLAGS, default r, y/u/v/r/g/b/a constants with +/- accumulation; init pads follow (planes&0xf)|(planes>>4) so y/r, u/g, v/b share a plane index) on the linear (one plane), graph, stream, actor and timed paths, through -filter_complex labels. Input list is native's in_pixfmts_le; the output list is dynamic like query_formats (the depth of the formats the input's source offers picks gray/gray9le/.../gray16le/grayf32le, EAGAIN while they disagree), modelled in all three negotiators through the dynamicOutputFormats hook, with Native's 'could not choose their formats' (exit 251) when it never answers (e.g. behind scale). Frames run in yuv420p, yuv422p, yuv444p, yuva420p, gray, ya8, rgb24, bgr24, rgba, bgra, argb, abgr, rgb0, bgr0, 0rgb, 0bgr, gbrp and, on linear chains only, yuv420p10le/yuv422p10le/yuv444p10le/yuv420p16le/gray10le/gray16le (gray10le/gray16le outputs). config_input's 'Requested planes not available.' (EINVAL), ff_fill_rgba_map remaps, AV_CEIL_RSHIFT chroma pad sizes, av_frame_copy_props and AVCOL_RANGE_JPEG for remapped index 3 (abgr/0bgr red included) follow native byte-exactly. -vf with several planes fails like the CLI (Simple filtergraph '(null)' ..., EINVAL). A finished CLI output (-frames) keeps the other outputs running like native; FF_FILTER_FORWARD_STATUS_BACK_ALL on a filter-closed branch (where native stalls) cannot arise since trim/select are chain-only. Refused before output: ya8's alpha plane (native reads the next pixel's alpha and past the row), big-endian first candidates, inputs without a kernel here, planes selecting no plane (native: graph without outputs, ENOSYS), enable= (native 176), generic options, runtime commands. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.extrastereo",
@@ -33960,9 +33964,12 @@
       "id": "filter.mergeplanes",
       "kind": "filter",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/video-extractplanes-mergeplanes.test.ts",
+        "tests/differential/video-extractplanes-mergeplanes.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -33970,7 +33977,8 @@
       "reference": {
         "name": "mergeplanes",
         "flags": ".."
-      }
+      },
+      "notes": "mergeplanes: N-input (1..4) plane merge through framesync on the graph, stream, actor and timed paths. Options in shorthand order: deprecated mapping (AV_OPT_TYPE_INT [-1,0x33333333], set_string_number with hexadecimal; fills planes from the last up, digits above 3 fail), format (AV_OPT_TYPE_PIXEL_FMT, default yuva444p; must be planar with >=2 components; numeric ids and none refused), map0s..map3s/map0p..map3p (INT [0,3]); nb_inputs is the highest mapped input + 1. All inputs share one format list (same first-component depth, endianness above 8 bits, one plane per component), so a differing input is converted to the first input's format exactly as native's auto_scale does (verified on six pairs). config_output checks in native order with native messages (SAR mismatch, missing plane, depth, width, height; EINVAL). Framesync defaults: sync 1, EXT_STOP before/after; output takes input 0's size, aspect, time base and frame rate (join clock 'first'), pts rescaled from the framesync time base; output frames carry only pts and input 0's aspect. Byte-exact on yuv420p/yuv422p/yuv444p/yuva420p/gbrp outputs from gray/yuv/gbrp inputs with subsampled odd sizes, four inputs, unequal lengths and frame rates, one-input plane reordering and extractplanes round trips. Refused before output: formats without storage here (the default yuva444p, 10/16-bit), semi-planar outputs (native leaves part of each interleaved chroma row uninitialized), numeric/none formats, enable= (native 176), generic options, runtime commands. Native evidence: the tests compare with the reference binary at test time; run on macOS arm64 against the pinned reference (sha256 1b86106f...ab92). No workerd, production Cloudflare or compatibility certification evidence."
     },
     {
       "id": "filter.mestimate",

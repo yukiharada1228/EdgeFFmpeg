@@ -5,7 +5,7 @@ import {parseFilterTopology,filterTopologyOrder} from './filter-topology.js';
 import {resolveVideoFilter} from './video-graph-resolver.js';
 import type {GraphVideoStep} from './video-graph-resolver.js';
 import {requireVideoPath,videoOperator} from './video-ops/registry.js';
-import {VideoFilterParseError} from './video-ops/descriptor.js';
+import {VideoFilterInitError,VideoFilterParseError,filterInstanceName} from './video-ops/descriptor.js';
 import {negotiableFormats as order,scaleInputFormats,scaleOutputFormats,packedFrameStorageFormat,requireExecutableFormat,declaredFormats,chooseFormat as choose,formatGroup as group,formatRoot as root,mergeFormats as merge} from './video-ops/formats.js';
 import type {FormatGroup as Group} from './video-ops/formats.js';
 export interface Geometry{readonly format:string;readonly width:number;readonly height:number}
@@ -23,7 +23,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  const make=(step:Step,inputs:number,outputs:number):Node=>{const op=videoOperator(step.name),resize=op?.role==='resize';
   // Operators whose pads negotiate separately (paletteuse) get one group per pad.
   const pads=op?.padFormats?.(step as never);if(pads)return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},(_,pad)=>group(pads.inputs[pad]!)),outputGroups:Array.from({length:outputs},(_,pad)=>group(pads.outputs[pad]!))};
-  const common=group(declaredFormats(op?.formats?.(step),op?.jpegSiblings,resize?scaleInputFormats:order));return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},(_,pad)=>{const own=pad?op?.inputFormats?.(step as never,pad):undefined;return own?group(declaredFormats(own,op?.jpegSiblings)):common;}),outputGroups:Array.from({length:outputs},()=>{const own=op?.outputFormats?.(step as never);return resize?group(scaleOutputFormats):own?group(own):common;})};};
+  const common=group(declaredFormats(op?.formats?.(step),op?.jpegSiblings,resize?scaleInputFormats:order));return {step,inputs:[],outputs:[],inputGroups:Array.from({length:inputs},(_,pad)=>{const own=pad?op?.inputFormats?.(step as never,pad):undefined;return own?group(declaredFormats(own,op?.jpegSiblings)):common;}),outputGroups:Array.from({length:outputs},()=>{const own=op?.outputFormats?.(step as never);return op?.dynamicOutputFormats?group([]):resize?group(scaleOutputFormats):own?group(own):common;})};};
  const nodes=topology.nodes.map(node=>make(node.configuration,node.inputs,node.outputs)),registration=[...nodes];
  const connect=(from:Node,fromPad:number,to:Node,toPad:number):Link=>{const link:Link={from,fromPad,to,toPad,selected:null,geometry:null};from.outputs[fromPad]=link;to.inputs[toPad]=link;return link;};
  for(const edge of topology.edges)connect(nodes[edge.from.node]!,edge.from.pad,nodes[edge.to.node]!,edge.to.pad);
@@ -40,14 +40,27 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
   const sink=make({name:'sink'},1,0);registration.push(sink);connect(from,fromPad,sink,0);sinks[index]=sink;
  }
  const initialLinks=registration.reduce((count,node)=>count+node.inputs.length,0);let conversions=0;
+ // Nodes with a dynamic output list (avfiltergraph.c query_formats rounds): 'pending' nodes keep their input and output links
+ // unmerged until they answer; after an EAGAIN their input link merges ('merging') and they are asked again.
+ const waiting=new Map<Node,'pending'|'merging'>(nodes.filter(node=>videoOperator(node.step.name)?.dynamicOutputFormats).map(node=>[node,'pending']));
+ for(;;){
  for(;;){let retry=false;
   outer:for(const node of registration)for(const link of node.inputs){
-   if(merge(link.from.outputGroups[link.fromPad]!,node.inputGroups[link.toPad]!))continue;
+   if(waiting.has(link.from)||waiting.get(node)==='pending'||merge(link.from.outputGroups[link.fromPad]!,node.inputGroups[link.toPad]!))continue;
    if(++conversions>initialLinks)throw new Error('Branch format negotiation did not converge');
    const automatic=make({name:'scale',width:null,height:null},1,1),from=link.from,fromPad=link.fromPad,toPad=link.toPad;registration.push(automatic);connect(from,fromPad,automatic,0);connect(automatic,0,node,toPad);
    if(!merge(from.outputGroups[fromPad]!,automatic.inputGroups[0]!)||!merge(automatic.outputGroups[0]!,node.inputGroups[toPad]!))throw new Error('Unsupported branch converter');retry=true;break outer;
   }
   if(!retry)break;
+ }
+ if(!waiting.size)break;
+ let progressed=false;
+ for(const node of registration){const state=waiting.get(node),input=node.inputs[0];if(!state||!input||waiting.has(input.from))continue;
+  const list=videoOperator(node.step.name)!.dynamicOutputFormats!(node.step as never,[...root(state==='pending'?input.from.outputGroups[input.fromPad]!:node.inputGroups[0]!).values]);
+  if(list){if(!list.length||new Set(list).size!==list.length)throw new Error('Invalid video format candidates');node.outputGroups=node.outputGroups.map(()=>group(list));waiting.delete(node);progressed=true;}
+  else if(state==='pending'){waiting.set(node,'merging');progressed=true;}
+ }
+ if(!progressed)throw new VideoFilterInitError(`The following filters could not choose their formats: ${registration.filter(node=>waiting.has(node)).map(node=>{const index=nodes.indexOf(node);return filterInstanceName(topology.nodes[index]!,index);}).join(', ')}\nConsider inserting the (a)format filter near their input or output.`,251);
  }
  for(let changed=true;changed;){changed=false;for(const node of registration)for(const link of node.inputs){const input=root(node.inputGroups[link.toPad]!);if(input.values.length!==1)continue;for(const outputGroup of node.outputGroups){const output=root(outputGroup);if(output.values.length>1&&output.values.includes(input.values[0]!)){output.values=[input.values[0]!];changed=true;}}}}
  const select=(link:Link,reference?:string)=>{const formats=root(link.from.outputGroups[link.fromPad]!),selected=reference===undefined?formats.values[0]!:choose(reference,formats.values);if(!selected)throw new Error('Empty graph format group');formats.values=[selected];link.selected=selected;};
@@ -64,7 +77,7 @@ export function negotiateVideoTopology(description:string,source:Geometry|readon
  const remaining=new Set(registration);for(let round=0;remaining.size&&round<=registration.length;round++){
   let progressed=false;for(const node of remaining){if(node.inputs.some(link=>link.geometry===null))continue;const input=node.inputs[0]?.geometry??(node.step.name==='source'?node.step.geometry:sources[0]!);let width=input.width,height=input.height;
    const op=videoOperator(node.step.name);if(op?.geometry)({width,height}=op.geometry(node.step,node.inputs.map(link=>link.geometry!)));
-   for(const link of node.outputs){pixelLayout(link.selected!,width,height);link.geometry=Object.freeze({format:link.selected!,width,height});}
+   for(const link of node.outputs){const size=op?.padGeometry&&link.fromPad>0?op.padGeometry(node.step,node.inputs.map(input=>input.geometry!),link.fromPad):{width,height};pixelLayout(link.selected!,size.width,size.height);link.geometry=Object.freeze({format:link.selected!,width:size.width,height:size.height});}
    remaining.delete(node);progressed=true;
   }if(!progressed)throw new Error('Unresolved video graph geometry');
  }
