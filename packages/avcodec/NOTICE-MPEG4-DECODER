@@ -1,0 +1,57 @@
+The MPEG-4 Part 2 video decoder in src/mpeg4/decoder.ts, src/mpeg4/vlc.ts and
+src/mpeg4/xvid-idct.ts adapts the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/mpeg4videodec.c: ff_mpeg4_pred_ac, mpeg4_is_resync,
+  ff_mpeg4_decode_video_packet_header, mpeg4_pred_dc, mpeg4_get_level_dc,
+  mpeg4_decode_dc, mpeg4_decode_block, mpeg4_decode_mb, mpeg4_decode_gop_header,
+  mpeg4_decode_profile_level, mpeg4_decode_visual_object,
+  mpeg4_load_default_matrices, decode_vol_header, decode_user_data,
+  decode_vop_header, ff_mpeg4_parse_picture_header, ff_mpeg4_workaround_bugs,
+  switch_to_xvid_idct, mpeg4_decode_picture_header, ff_mpeg4_frame_end and the
+  static VLC initialisation of mpeg4_init_static. Copyright (c) 2000, 2001
+  Fabrice Bellard; (c) 2002-2010 Michael Niedermayer.
+- libavcodec/h263dec.c (decode_slice, ff_h263_decode_frame),
+  libavcodec/ituh263dec.c (h263_decode_init_vlc, ff_h263_resync,
+  ff_h263_decode_motion), libavcodec/h263.c (ff_h263_pred_motion,
+  ff_h263_update_motion_val) and libavcodec/h263.h (ff_h263_round_chroma,
+  ff_h263_clean_intra_table_entries). Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpeg4video.c (ff_mpeg4_get_video_packet_prefix_length,
+  ff_mpeg4_clean_buffers, ff_mpeg4_init_direct_mv, ff_mpeg4_set_direct_mv) and
+  libavcodec/mpeg4video_parser.c (mpeg4_find_frame_end with ff_combine_frame,
+  as splitMpeg4Frames). Copyright (c) 2000, 2001 Fabrice Bellard;
+  (c) 2002-2010 Michael Niedermayer.
+- libavcodec/rl.c (ff_rl_init, ff_rl_init_vlc), libavcodec/mpegvideo.c
+  (ff_mpv_init_context_frame, ff_clean_intra_table_entries,
+  ff_init_block_index, ff_set_qscale), libavcodec/mpegvideo_dec.c
+  (ff_mpv_frame_start, ff_mpv_alloc_dummy_frames, color_frame,
+  ff_mpv_reconstruct_mb, mpv_reconstruct_mb_internal),
+  libavcodec/mpegvideo_motion.c (hpel_motion, mpeg_motion_internal for
+  FMT_H263, chroma_4mv_motion, apply_8x8, mpv_motion_internal),
+  libavcodec/mpegvideo_unquantize.c (dct_unquantize_h263_intra_c,
+  dct_unquantize_mpeg2_intra_c and _bitexact, dct_unquantize_mpeg2_inter_c,
+  ff_init_scantable), libavcodec/hpeldsp.c and hpel_template.c (the put, avg
+  and put_no_rnd pixel kernels) and libavcodec/videodsp_template.c
+  (emulated_edge_mc). Copyright (c) 2000-2004 Fabrice Bellard, Michael
+  Niedermayer and contributors.
+- libavcodec/xvididct.c (idct_row, idct_col_8/4/3, ff_xvid_idct,
+  xvid_idct_put/add) and the C ff_put_pixels_clamped_c/ff_add_pixels_clamped_c
+  of libavcodec/idctdsp.c. Copyright (c) 2006 Pascal Massimino;
+  (c) 2008 Alexander Strange.
+- The tables of src/mpeg4/tables.ts (h263data.c, mpeg4data.h,
+  mpegvideodata.c) are shared with the encoder (NOTICE-MPEG4-ENCODER); the
+  simple IDCTs (ff_simple_idct_neon with FF_IDCT_PERM_PARTTRANS and the C
+  simple IDCT), the zigzag table and the unchecked bit reader are shared with
+  the MJPEG and MPEG-1/2 decoders (NOTICE-MJPEG, NOTICE-MPEG12-DECODER).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.
+
+Quarter-pel motion compensation, GMC and static sprites, interlaced field
+prediction and field DCT, data partitioning and RVLC, shapes, scalability,
+NEWPRED, reduced resolution VOPs, the studio profile, H.263 short headers,
+lowres and error concealment are not ported: the decoder raises
+Mpeg4UnsupportedError or Mpeg4DecodeError where Native would decode or conceal
+them.

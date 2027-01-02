@@ -317,6 +317,18 @@ decode to rawvideo, framecrc and framemd5 byte-exact with the reference, includi
 port's own encoder output. Field pictures, dual-prime, 4:2:2/4:4:4, scalable extensions,
 D-pictures, soft telecine, open-GOP starts, error concealment, filters and stream copy
 are refused. See [MPEG-1/2 video decoder](mpeg12-video-decoder.md).
+The mpeg4 (MPEG-4 Part 2) decoder ports mpeg4videodec.c with the h263dec.c/ituh263dec.c
+slice loop, the mpegvideo reconstruction and the H.263 motion compensation for rectangular,
+progressive, half-pel 4:2:0 streams: I/P-VOPs, B-VOPs (direct, forward, backward and
+interpolated, the colocated 4MV case), 4MV, unrestricted vectors, H.263 and MPEG
+quantisation, DC/AC prediction, resync markers, not-coded VOPs, DivX packed B-frames and
+the ff_mpeg4_workaround_bugs version detection (the Xvid IDCT, the edge and DC clipping
+workarounds). Raw m4v (`mpeg4video_probe`, the mpeg4video parser split) and MPEG-4 tracks
+in AVI, MOV/MP4 and Matroska decode to rawvideo, framecrc and framemd5 byte-exact with the
+reference, including the port's own encoder output. Quarter-pel, GMC/sprites, interlaced
+video, data partitioning/RVLC, the studio profile, raw streams whose clock Native takes
+from avformat's frame rate guess, error concealment, filters and stream copy are refused.
+See [MPEG-4 Part 2 video decoder](mpeg4-video-decoder.md).
 The VP8 decoder ports the VP8 paths of vp8.c (segmentation with kept maps, loop filter
 deltas, token partitions, golden/altref references with sign bias, split motion vectors,
 the normal and simple loop filters, six-tap and bilinear prediction, invisible frames),

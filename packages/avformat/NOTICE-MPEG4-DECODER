@@ -1,0 +1,29 @@
+src/mpeg4-video-input.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavformat/m4vdec.c (mpeg4video_probe and the raw m4v demuxer) and
+  libavformat/rawdec.c (ff_raw_video_read_header with AVSTREAM_PARSE_FULL_RAW,
+  the 1/1200000 time base, AVFMT_NOTIMESTAMPS). Copyright (c) 2002-2003 Fabrice
+  Bellard.
+- libavformat/avidec.c (the MPEG-4 FourCCs of libavformat/riff.c, the XVID
+  handler tag, AVSTREAM_PARSE_HEADERS), libavformat/mov.c and mov_esds.c/isom.c
+  (mp4v sample entries, ff_mov_read_esds, ff_mp4_read_dec_config_descr,
+  mov_read_pasp and the tkhd display size) and libavformat/matroskadec.c
+  (V_MPEG4/ISO/SP, ASP and AP tracks, CodecPrivate, mkv_parse_video's display
+  size); see NOTICE-AVI, ../containers/NOTICE-MP4 and
+  ../containers/NOTICE-MATROSKA-DEMUX.
+- libavformat/demux.c (compute_pkt_fields' presentation delay for parsed
+  headers, compute_frame_duration, tb_unreliable and the r_frame_rate choice of
+  avformat_find_stream_info), libavformat/matroskadec.c (the DefaultDuration
+  avg_frame_rate/r_frame_rate of matroska_parse_tracks), fftools/ffmpeg_filter.c
+  (the buffersink-rate duration of frames without one), libavcodec/decode.c (ff_decode_frame_props, the pkt_dts of the
+  outputting packet, guess_correct_pts), fftools/ffmpeg_demux.c
+  (DECODER_FLAG_TS_UNRELIABLE, the ts_offset), fftools/ffmpeg_dec.c
+  (video_frame_process, video_duration_estimate, sar_override, the idct and
+  cpuflags choice), fftools/ffmpeg_mux_init.c (the CFR/VSCFR/VFR choice) and
+  libavformat/avformat.c (av_guess_frame_rate). Copyright (c) 2000-2003 Fabrice
+  Bellard and contributors.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

@@ -4831,7 +4831,9 @@
       "runtime": "cloudflare",
       "testCases": [
         "tests/unit/mpeg4-video-encoder.test.ts",
-        "tests/differential/mpeg4-video-encoder.test.ts"
+        "tests/differential/mpeg4-video-encoder.test.ts",
+        "tests/unit/mpeg4-video-decoder.test.ts",
+        "tests/differential/mpeg4-video-decoder.test.ts"
       ],
       "compatibility": {
         "functional": false,
@@ -4841,7 +4843,7 @@
         "name": "mpeg4",
         "flags": "DEV.L."
       },
-      "notes": "MPEG-4 Part 2 encoding (encoder.mpeg4) of 8-bit 4:2:0 progressive I/P VOPs with the default options, byte-exact with the pinned reference; the decoder (decoder.mpeg4) is not ported, and stream copy of MPEG-4 Part 2 tracks stays with the MOV-family routes. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-encoder.test.ts: 24 lavfi source commands over six sources with fixed quantizer, rate control, AC prediction and GOP; 25 moving rawvideo fixtures from 1x1 to 720x576 including scrolling crops with long vectors, noise at quantizer 1 and slice splits up to 32 contexts; 22 raw m4v/AVI/MP4/MOV/ipod/Matroska commands; 13 sample-aspect commands for the MOV tapt atom and the MP4 family; 5 negative -q:v commands; 44 option commands; 9 rawvideo conversions; 10 automatic-thread commands; 16 Native failure statuses; 28 refusals; 6 Node CLI launcher commands), plus an independent Simple Profile decoder in tests/unit/mpeg4-video-encoder.test.ts. See docs/contributing/mpeg4-video-encoder.md."
+      "notes": "MPEG-4 Part 2 encoding (encoder.mpeg4) of 8-bit 4:2:0 progressive I/P VOPs with the default options, byte-exact with the pinned reference; decoding (decoder.mpeg4) of rectangular progressive half-pel streams (I/P/B-VOPs, 4MV, MPEG quantisation, packed B-frames, the Xvid IDCT) from raw m4v, AVI, MOV/MP4 and Matroska to rawvideo/framecrc/framemd5, byte-exact with the pinned reference (docs/contributing/mpeg4-video-decoder.md); stream copy of MPEG-4 Part 2 tracks stays with the MOV-family routes. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-encoder.test.ts: 24 lavfi source commands over six sources with fixed quantizer, rate control, AC prediction and GOP; 25 moving rawvideo fixtures from 1x1 to 720x576 including scrolling crops with long vectors, noise at quantizer 1 and slice splits up to 32 contexts; 22 raw m4v/AVI/MP4/MOV/ipod/Matroska commands; 13 sample-aspect commands for the MOV tapt atom and the MP4 family; 5 negative -q:v commands; 44 option commands; 9 rawvideo conversions; 10 automatic-thread commands; 16 Native failure statuses; 28 refusals; 6 Node CLI launcher commands), plus an independent Simple Profile decoder in tests/unit/mpeg4-video-encoder.test.ts. See docs/contributing/mpeg4-video-encoder.md."
     },
     {
       "id": "codec.mpegh_3d_audio",
@@ -13835,9 +13837,12 @@
       "id": "decoder.mpeg4",
       "kind": "decoder",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpeg4-video-decoder.test.ts",
+        "tests/differential/mpeg4-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -13845,7 +13850,8 @@
       "reference": {
         "name": "mpeg4",
         "flags": "VF..BD"
-      }
+      },
+      "notes": "Port of mpeg4videodec.c with the h263dec.c/ituh263dec.c/h263.c slice loop, mpeg4video.c direct mode, the mpegvideo_dec.c reconstruction, the mpegvideo_motion.c FMT_H263 motion compensation and xvididct.c (packages/avcodec/src/mpeg4/decoder.ts, vlc.ts, xvid-idct.ts, NOTICE-MPEG4-DECODER) for rectangular, progressive, half-pel 8-bit 4:2:0 streams: VOS/VO/VOL/GOP/user data/VOP headers (extradata first), I/P-VOPs, B-VOPs (direct with 16x16 and 4MV colocated vectors, forward, backward, interpolated, colocated skips), 4MV, unrestricted vectors with emulated edges, put/put_no_rnd/avg half-pel prediction, H.263 and MPEG quantisation (default and loaded matrices, the bitexact intra variant), DC/AC prediction with the slice-edge rules, resync markers and video packets, not-coded VOPs (with the flush repeat after a trailing one), DivX packed B-frames and ff_mpeg4_workaround_bugs (FourCC and user data version detection, the Xvid IDCT, FF_BUG_EDGE, FF_BUG_DC_CLIP, FF_BUG_UMP4). IDCT: ff_simple_idct_put/add_neon with PARTTRANS for -idct auto, the C simple IDCT for -idct simple/-cpuflags 0, the C Xvid IDCT for Xvid streams. Decoded to rawvideo/framecrc/framemd5 from raw m4v (demuxer.m4v), AVI, MOV/MP4 and Matroska with the CLI frame clock (ff_decode_frame_props, guess_correct_pts, video_duration_estimate, TS_UNRELIABLE extrapolation, the buffersink-rate duration of frames without one, CFR/VSCFR/VFR sync); the Matroska rate is the DefaultDuration r_frame_rate of matroska_parse_tracks, else the VOL rate judged by tb_unreliable with ff_rfps_calculate only for unreliable VOL rates, and blocks without durations get compute_frame_duration's VOL frame. A raw stream whose every VOP lacks a preceding VOL (-flags +global_header) under -f m4v leaves an empty output and exits 69 (decode error rate) like Native. Refused before any output: quarter-pel, GMC/static sprites, interlaced video, data partitioning/RVLC, shapes, scalability, NEWPRED, reduced resolution, the studio profile, quant precisions other than 5, size changes, streams starting with a P-VOP, B-VOPs Native skips, damaged data (error concealment is not ported), raw streams whose output clock Native takes from avformat's frame rate guess, filters, stream copy, decoder option overrides and the linux-x64 profile without -cpuflags 0. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-decoder.test.ts: 33 raw m4v clips over B-frames 1-3, 4MV, MPEG quantisation, quantisers 1-31, AC prediction, slice contexts, RD decisions, trellis, rate control and sizes from 8x8 to 352x288; 8 VOL rates and 6 aspect ratios; rawvideo/framecrc/frame-limit/-f m4v/probed-name/IDCT/-cpuflags 0 commands; 11 Xvid, FFmpeg and DivX user data rewrites (Xvid IDCT, edge and DC clipping workarounds); not-coded VOPs with the trailing repeat; 7 AVI files (FMP4, XVID, DX50, DIVX) plus DivX packed B-frames and dropped frames; 9 MOV/MP4/Matroska files; 12 VFR/gapped Matroska files at 4-120 fps with and without DefaultDuration; 3 out-of-band-VOL raw streams (exit 69 with an empty output under -f m4v, Native's 183/h261 probing refused undeclared); 5 files of the port's own encoder; 13 refusals; the Node CLI launcher), with unit tests against brute-force VLC searches, a reference inverse DCT and naive restatements of the parser split (tests/unit/mpeg4-video-decoder.test.ts). See docs/contributing/mpeg4-video-decoder.md."
     },
     {
       "id": "decoder.mpegvideo",
@@ -21166,9 +21172,12 @@
       "id": "demuxer.m4v",
       "kind": "demuxer",
       "upstream": "9.0.2",
-      "implementation": "unimplemented",
+      "implementation": "partial",
       "runtime": "cloudflare",
-      "testCases": [],
+      "testCases": [
+        "tests/unit/mpeg4-video-decoder.test.ts",
+        "tests/differential/mpeg4-video-decoder.test.ts"
+      ],
       "compatibility": {
         "functional": false,
         "bitexact": false
@@ -21177,7 +21186,8 @@
         "name": "m4v",
         "kind": "demuxer",
         "flags": "DE"
-      }
+      },
+      "notes": "libavformat/m4vdec.c mpeg4video_probe (50 with more than four VOP/VO codes, 25 otherwise, 5 with reserved codes) and the raw demuxer of rawdec.c (AVSTREAM_PARSE_FULL_RAW with the mpeg4video parser frame split mpeg4_find_frame_end, splitMpeg4Frames; the 1/1200000 time base; AVFMT_NOTIMESTAMPS, so ffmpeg_dec.c extrapolates frame timestamps from the decoder rate) in packages/avformat/src/mpeg4-video-input.ts (NOTICE-MPEG4-DECODER). Routed for -f m4v or one undeclared input the probe scores 25 or more (and that is not AVI, MP4 or Matroska); an undeclared head that starts like an elementary stream without VOL headers (-flags +global_header) is refused explicitly, since Native then depends on the other probes (exit 183, or h261_probe claims it); under -f m4v such a stream leaves an empty output and exits 69 like Native; the packets are decoded by decoder.mpeg4 to rawvideo, framecrc and framemd5 byte-exact with Native for integer VOL rates up to 210 fps with consecutive VOP times; other clocks (such as 30000/1001 resolutions, where Native collapses the output timestamps), stream copy, input seeking, filters and other outputs are refused. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-decoder.test.ts: 33 raw m4v clips over B-frames 1-3, 4MV, MPEG quantisation, quantisers 1-31, AC prediction, slice contexts, RD decisions, trellis, rate control and sizes from 8x8 to 352x288; 8 VOL rates and 6 aspect ratios; rawvideo/framecrc/frame-limit/-f m4v/probed-name/IDCT/-cpuflags 0 commands; 11 Xvid, FFmpeg and DivX user data rewrites (Xvid IDCT, edge and DC clipping workarounds); not-coded VOPs with the trailing repeat; 7 AVI files (FMP4, XVID, DX50, DIVX) plus DivX packed B-frames and dropped frames; 9 MOV/MP4/Matroska files; 12 VFR/gapped Matroska files at 4-120 fps with and without DefaultDuration; 3 out-of-band-VOL raw streams (exit 69 with an empty output under -f m4v, Native's 183/h261 probing refused undeclared); 5 files of the port's own encoder; 13 refusals; the Node CLI launcher), with unit tests against brute-force VLC searches, a reference inverse DCT and naive restatements of the parser split (tests/unit/mpeg4-video-decoder.test.ts). See docs/contributing/mpeg4-video-decoder.md."
     },
     {
       "id": "demuxer.matroska",
@@ -38828,7 +38838,7 @@
         "kind": "muxer",
         "flags": "DE"
       },
-      "notes": "Raw m4v muxer of rawenc.c (ff_raw_write_packet, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: other codecs fail with \"m4v muxer supports only codec mpeg4 for type video\", exit 234) for the mpeg4 encoding route, selected by -f m4v (a .m4v name selects the ipod muxer, as av_guess_format does). Packets are written back to back with the VOS/VOL headers in band (or only in extradata, which the raw muxer drops, with -flags +global_header). Stream copy into m4v and the m4v demuxer are not ported. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-encoder.test.ts: 24 lavfi source commands over six sources with fixed quantizer, rate control, AC prediction and GOP; 25 moving rawvideo fixtures from 1x1 to 720x576 including scrolling crops with long vectors, noise at quantizer 1 and slice splits up to 32 contexts; 22 raw m4v/AVI/MP4/MOV/ipod/Matroska commands; 13 sample-aspect commands for the MOV tapt atom and the MP4 family; 5 negative -q:v commands; 44 option commands; 9 rawvideo conversions; 10 automatic-thread commands; 16 Native failure statuses; 28 refusals; 6 Node CLI launcher commands), plus an independent Simple Profile decoder in tests/unit/mpeg4-video-encoder.test.ts. See docs/contributing/mpeg4-video-encoder.md."
+      "notes": "Raw m4v muxer of rawenc.c (ff_raw_write_packet, FF_OFMT_FLAG_ONLY_DEFAULT_CODECS: other codecs fail with \"m4v muxer supports only codec mpeg4 for type video\", exit 234) for the mpeg4 encoding route, selected by -f m4v (a .m4v name selects the ipod muxer, as av_guess_format does). Packets are written back to back with the VOS/VOL headers in band (or only in extradata, which the raw muxer drops, with -flags +global_header). Stream copy into m4v is not ported; the m4v demuxer is demuxer.m4v. Byte-exact against the pinned darwin-arm64 Native ffmpeg (tests/differential/mpeg4-video-encoder.test.ts: 24 lavfi source commands over six sources with fixed quantizer, rate control, AC prediction and GOP; 25 moving rawvideo fixtures from 1x1 to 720x576 including scrolling crops with long vectors, noise at quantizer 1 and slice splits up to 32 contexts; 22 raw m4v/AVI/MP4/MOV/ipod/Matroska commands; 13 sample-aspect commands for the MOV tapt atom and the MP4 family; 5 negative -q:v commands; 44 option commands; 9 rawvideo conversions; 10 automatic-thread commands; 16 Native failure statuses; 28 refusals; 6 Node CLI launcher commands), plus an independent Simple Profile decoder in tests/unit/mpeg4-video-encoder.test.ts. See docs/contributing/mpeg4-video-encoder.md."
     },
     {
       "id": "muxer.matroska",
