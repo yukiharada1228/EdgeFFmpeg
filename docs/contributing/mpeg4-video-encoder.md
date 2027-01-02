@@ -32,7 +32,7 @@ Capabilities, all `partial`: `encoder.mpeg4`, `codec.mpeg4`, `muxer.m4v`.
 
 The encoder is selected by `-c:v mpeg4`, or by the muxer's default video codec. The reference build has no libx264, so the default video codec of `avi`, `mp4`, `mov` and `matroska` is mpeg4, as is that of `-f m4v`. A `.m4v` name selects the `ipod` muxer (registered before `m4v` with the same extension), whose default is h264: `out.m4v` needs `-c:v mpeg4`, and only `-f m4v` writes the raw stream. The route serves a `-f lavfi` video source (or a zero-input `-filter_complex` testsrc graph) and declared rawvideo input, like the MPEG-1/2 route: the output is rewritten to rawvideo, and the backend passes its yuv420p frames to the attached session.
 
-The raw muxers are `FF_OFMT_FLAG_ONLY_DEFAULT_CODECS`: `-c:v mpeg2video -f m4v` fails with `m4v muxer supports only codec mpeg4 for type video` (exit 234), and `-c:v mpeg4 out.m1v` with the mpeg1video muxer's message. That check is `avformat_write_header`, which runs after the encoder opened, so encoder refusals (for example `-qmin 0`, or dimensions too large for MPEG-4) win over it with an m1v/m2v output, as in Native.
+The raw muxers are `FF_OFMT_FLAG_ONLY_DEFAULT_CODECS`: `-c:v mpeg2video -f m4v` fails with `m4v muxer supports only codec mpeg4 for type video` (exit 234), and `-c:v mpeg4 out.m1v` with the mpeg1video muxer's message (`-c:v mpeg4` to `.h263` or `-f h263` with the h263 muxer's, see [H.263 video encoder](h263-video-encoder.md)). That check is `avformat_write_header`, which runs after the encoder opened, so encoder refusals (for example `-qmin 0`, or dimensions too large for MPEG-4) win over it with an m1v/m2v output, as in Native.
 
 ## Encoder
 

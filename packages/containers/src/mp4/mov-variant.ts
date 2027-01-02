@@ -13,7 +13,7 @@ import type {Mp4MuxTrack,Mp4Timing} from './mux-metadata.js';
 export type MovVariantMode='mov'|'ipod'|'3gp'|'3g2'|'psp';
 /** Writer modes: the stream-copy MOV family plus MODE_MP4 (encoded and fragmented paths) and MODE_ISM (the ismv muxer, always fragmented). */
 export type MovWriterMode=MovVariantMode|'mp4'|'ismv';
-export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
+export type MovVariantCodec='h264'|'hevc'|'mpeg4'|'h263'|'aac'|'mjpeg'|'alac'|'mov_text'|'ac3';
 /** Output codec parameters: what ffmpeg stream copy hands to movenc.c for one stream. */
 export interface MovVariantStream {
  readonly codec:MovVariantCodec;
@@ -219,9 +219,12 @@ function videoEntry(w:Writer,stream:MovVariantStream,mode:MovWriterMode,trackId:
   if(stream.codec==='mpeg4')esds(b,stream,trackId,clusters,scale,trackDuration);
   // mov_write_hvcc_tag: extradata holds the record ff_isom_write_hvcc produced.
   else if(stream.codec==='hevc')b.box('hvcC',c=>c.bytes(stream.extradata));
+  // mov_write_d263_tag: vendor FFMP, decoder version 0, level 10, profile 0.
+  else if(stream.codec==='h263'){b.u32(0xf);b.fourcc('d263');b.fourcc('FFMP');b.u8(0);b.u8(0xa);b.u8(0);}
   else if(stream.codec==='h264'){b.box('avcC',c=>c.bytes(stream.extradata));if(mode==='ipod'){b.u32(28);b.fourcc('uuid');b.u32(0x6b6840f2);b.u32(0x5f244fc5);b.u32(0xba39a51b);b.u32(0xcf0323f3);b.u32(0);}}
   else if(stream.extradata.length)b.box('glbl',c=>c.bytes(stream.extradata));
-  if(stream.codec==='mjpeg'&&stream.fieldOrder!==undefined&&stream.fieldOrder!==0){const fiel=[0x0000,0x0100,0x0201,0x0206,0x0209,0x020e][stream.fieldOrder];if(fiel!==undefined){b.u32(10);b.fourcc('fiel');b.u16(fiel);}}
+  // mov_write_fiel_tag for every codec but H.264, MPEG-4 and DNxHD once the field order is known.
+  if((stream.codec==='mjpeg'||stream.codec==='h263')&&stream.fieldOrder!==undefined&&stream.fieldOrder!==0){const fiel=[0x0000,0x0100,0x0201,0x0206,0x0209,0x020e][stream.fieldOrder];if(fiel!==undefined){b.u32(10);b.fourcc('fiel');b.u16(fiel);}}
   const sar=stream.sampleAspectRatio;if(sar&&sar.num&&sar.den){b.u32(16);b.fourcc('pasp');b.u32(sar.num);b.u32(sar.den);}
   if(mode==='mp4')btrt(b,clusters,scale,trackDuration,stream);
  });

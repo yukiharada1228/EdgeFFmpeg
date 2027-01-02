@@ -247,3 +247,21 @@ it('writes tapt after mdia in MOV mode only for a non-square stream aspect ratio
  for(const stream of [video(),video(sar(1,1)),video(sar(0,1)),video({sampleAspectRatio:{num:16,den:11}})])expect(trakChildren(stream,'mov').map(box=>box.type)).toEqual(['tkhd','edts','mdia']);
  for(const mode of ['mp4','ipod','3gp','3g2'] as const)expect(trakChildren(video(sar(16,11)),mode).some(box=>box.type==='tapt')).toBe(false);
 });
+it('writes the H.263 sample entry with d263, fiel and pasp like mov_write_video_tag',()=>{
+ // Restatement: 'h263'/'s263' VisualSampleEntry, vendor FFMP with normal qualities in MOV only, the compressor name in MOV only,
+ // depth 0x18, colour table -1, then d263 (FFMP, decoder version 0, level 10, profile 0), fiel (one field) and pasp.
+ const tracks=plan([{type:'video',sizes:[5,6],duration:512}]);
+ const entry=(mode:MovWriterMode,tag:string,over:Partial<MovVariantStream>={},progressive=true)=>{
+  const stsd=find(parse(buildMovVariant(tracks,[video({codec:'h263',tag,extradata:new Uint8Array(0),width:176,height:144,compressorName:new Uint8Array(ascii('Lavc h263')),...(progressive?{fieldOrder:1}:{}),...over})],{mode,bitexact:true,maxMetadataBytes:1<<20}).moov),'moov/trak/mdia/minf/stbl/stsd')[0]!;
+  return Array.from(stsd.body.subarray(8));
+ };
+ const name=(text:string)=>{const out=new Array<number>(32).fill(0);out[0]=text.length;ascii(text).forEach((c,i)=>{out[i+1]=c;});return out;};
+ const expected=(mov:boolean,tag:string,fiel:boolean,tail:number[])=>{
+  const body=[...be32(0),0,0,0,1,0,0,0,0,...(mov?[...ascii('FFMP'),...be32(0x200),...be32(0x200)]:new Array<number>(12).fill(0)),0,176,0,144,...be32(0x480000),...be32(0x480000),...be32(0),0,1,...name(mov?'Lavc h263':''),0,0x18,0xff,0xff,
+   ...be32(15),...ascii('d263'),...ascii('FFMP'),0,10,0,...(fiel?[...be32(10),...ascii('fiel'),1,0]:[]),...tail];
+  return [...be32(body.length+8),...ascii(tag),...body];
+ };
+ expect(entry('mov','h263')).toEqual(expected(true,'h263',true,[]));
+ expect(entry('3gp','s263',{sampleAspectRatio:{num:1,den:1}})).toEqual(expected(false,'s263',true,[...be32(16),...ascii('pasp'),...be32(1),...be32(1)]));
+ expect(entry('3g2','s263',{},false)).toEqual(expected(false,'s263',false,[]));
+});

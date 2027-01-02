@@ -1,0 +1,40 @@
+The baseline H.263 video encoder in src/h263/ adapts the pinned FFmpeg 9.0.2 sources
+at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- libavcodec/ituh263enc.c: h263_encode_picture_header (the H.263v1 branch: PSC,
+  TemporalReference from the 1800000 / (1001 * 60) clock, PTYPE with the source
+  format and coding type, PQUANT), h263_encode_mb for I and P macroblocks (COD,
+  MCBPC, CBPY, the MVD pair of ff_h263_encode_motion_vector), h263_encode_block
+  (the 8-bit intra DC clamped to 1..254 with 128 written as 0xff, ff_h263_rl_inter
+  with the 7 + 1 + 6 + 8 escape), and the AV_CODEC_ID_H263 parts of
+  ff_h263_encode_init (min_qcoeff/max_qcoeff -127/127). Copyright (c) 2000, 2001
+  Fabrice Bellard; (c) 2001 Juan J. Sierralta P; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/rl.c (ff_rl_init: index_run and max_level) and libavcodec/rl.h
+  (get_rl_index). Copyright (c) 2000-2002 Fabrice Bellard, Michael Niedermayer.
+- libavcodec/h263data.c (ff_h263_format) and libavcodec/mpegvideodata.c
+  (ff_mpeg12_dc_scale_table[0], the MPEG-1 DC scale of H.263). Copyright (c) 2000,
+  2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+- libavcodec/mpegvideo_enc.c: the AV_CODEC_ID_H263 branches of ff_mpv_encode_init
+  (the "B-frames not supported by codec", 2048x1152, multiple-of-4 and picture
+  size checks, restricted vectors, no flip-flop rounding, the default fcode_tab),
+  encode_picture (qscale 3 for rate-controlled I pictures when max_qcoeff <= 128),
+  clip_coeffs with the H.263 range and write_slice_end (flush_put_bits only).
+  Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
+
+The rest of the mpegvideo_enc core (the low-delay input queue, the EPZS motion
+estimation, the one-pass rate control, the forward DCT, dct_quantize_c, the H.263
+dequantizers and the reconstruction) is the one of src/mpeg4/encoder.ts, which the
+H.263 encoder subclasses through its MpegVideoEncoderVariant; see
+NOTICE-MPEG4-ENCODER and NOTICE-MPEG12-ENCODER. The MCBPC, CBPY, MVD and TCOEF
+tables are src/mpeg4/tables.ts (libavcodec/h263data.c).
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the COPYING.LGPLv2.1 and LICENSES/LGPL-2.1-or-later.txt files and
+the full notices in the pinned upstream submodule.
+
+Only baseline H.263 (H.263-1996 without annexes) at the five standard picture sizes
+is ported: the h263p encoder (UMV, AIC, deblocking, slice structure, alternative
+inter VLC, modified quantization, custom picture formats), the flv (Sorenson H.263)
+encoder, OBMC/advanced prediction, four-vector macroblocks, the RFC 2190 mb_info
+side data, GOB headers for -ps, adaptive quantization and the other non-default
+mpegvideo options are not.

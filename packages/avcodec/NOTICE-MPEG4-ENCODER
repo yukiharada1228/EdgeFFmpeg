@@ -43,6 +43,11 @@ at commit 946fcce07b6dcd0331c8cc609192aeff5e1924f8:
   DC scale tables) and libavcodec/mpegvideodata.c (the alternate scans).
   Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael Niedermayer.
 
+The codec switches of ff_mpv_encode_init the core reads (unrestricted vectors,
+flip-flop rounding, h263_pred, fcode_tab, the min/max_qcoeff range and the DC scale
+tables) are grouped in MpegVideoEncoderVariant, with which src/h263/encoder.ts
+subclasses the encoder; see NOTICE-H263-ENCODER.
+
 The motion estimation (src/mpeg12/motion.ts), the one-pass rate control
 (src/mpeg12/ratecontrol.ts) and the pixel kernels (src/mpeg12/dsp.ts) are shared with
 the MPEG-1/2 encoders; see NOTICE-MPEG12-ENCODER. The forward DCTs come from

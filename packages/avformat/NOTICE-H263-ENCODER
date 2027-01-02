@@ -1,0 +1,27 @@
+src/h263-video-output.ts adapts, from the pinned FFmpeg 9.0.2 sources at commit
+946fcce07b6dcd0331c8cc609192aeff5e1924f8:
+
+- fftools/ffmpeg_mux_init.c (the -q/-qscale per-stream option with
+  AV_CODEC_FLAG_QSCALE and global_quality = FF_QP2LAMBDA * qscale for qscale >= 0,
+  -aspect, the -bitexact and -fflags +bitexact flags, set_encoder_id, the default
+  video codec of the output format) and fftools/ffmpeg_enc.c (the progressive field
+  order of the encoder). Copyright (c) 2000-2003 Fabrice Bellard and contributors.
+- libavcodec/options_table.h (b, g, bf, qmin, qmax, flags, trellis, mbd, threads,
+  thread_type) and libavcodec/ituh263enc.c (the obmc and mb_info options of the
+  h263 encoder). Copyright (c) 2001 Fabrice Bellard; (c) 2002-2004 Michael
+  Niedermayer.
+- libavcodec/mpegvideo_enc.c (the order of the ff_mpv_encode_init failures and
+  their messages). Copyright (c) 2000, 2001 Fabrice Bellard; (c) 2002-2004 Michael
+  Niedermayer.
+- libavformat/rawenc.c (the h263 muxer: ff_raw_write_packet with
+  FF_OFMT_FLAG_ONLY_DEFAULT_CODECS, and the same check of the m4v, mpeg1video and
+  mpeg2video muxers). Copyright (c) 2001 Fabrice Bellard; (c) 2005 Alex
+  Beregszaszi.
+- libavformat/movenc.c (the h263 default video codec of the 3gp and 3g2 muxers,
+  mov_get_codec_tag with codec_movvideo_tags 'h263' and codec_3gp_tags 's263',
+  mov_write_d263_tag, mov_write_fiel_tag, mov_init's timescales, and the codec-tag
+  failure of the mp4, ipod and psp muxers); see ../containers/NOTICE-MOVENC.
+
+All of these sources are licensed under GNU Lesser General Public License version
+2.1 or later. See the LICENSES/LGPL-2.1-or-later.txt file and the full notices in
+the pinned upstream submodule.

@@ -316,6 +316,17 @@ default video codec of avi, mp4, mov and matroska in the reference build. B-fram
 4MV, interlacing, data partitioning, the MPEG quantizer, trellis, RD macroblock decisions,
 two-pass and VBV rate control are refused. See
 [MPEG-4 Part 2 video encoder](mpeg4-video-encoder.md).
+The h263 encoder subclasses that core for baseline H.263 (H.263-1996 without annexes) at
+the five standard picture sizes: the H.263v1 picture header, COD/MCBPC/CBPY/MVD macroblocks,
+the 8-bit intra DC with its 1..254 clamp, `ff_h263_rl_inter` with the 7+1+6+8 escape,
+restricted vectors with `f_code` 1, no flip-flop rounding, the -127..127 coefficient range
+and qscale 3 for rate-controlled I pictures. lavfi video sources and declared rawvideo input
+encode to raw h263 (`.h263`, the default codec also of `.3gp`/`.3g2`), 3GP/3G2 (`s263`)
+and MOV (`h263`) with `d263`, byte-exact with the reference; Native's open-check failures
+(picture size, multiple of 4, 2048x1152, B-frames, qpel, interlacing) and the mp4/ipod/psp
+tag failure are reproduced with message and status. OBMC, 4MV, mb_info, trellis, RD
+macroblock decisions, `-ps`, two-pass and VBV, h263p and flv are refused. See
+[H.263 video encoder](h263-video-encoder.md).
 The MPEG program stream muxers (mpeg, vob, dvd, svcd, vcd) port mpegenc.c: pack and
 system headers (the DVD-Video bounds and the VCD per-stream headers), MPEG-1/MPEG-2 PES
 headers with P-STD fields, stuffing and padding, the AC-3 private_stream_1 sub-header, DVD
